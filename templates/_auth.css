@@ -4,10 +4,11 @@
 body {
     background: var(--kertas);
     min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 2rem 1rem;
+    padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) max(1.25rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
 }
 
 .kartu-auth {
@@ -217,4 +218,31 @@ button[type="submit"]:focus-visible {
 .tautan-bawah a:focus-visible {
     outline: none;
     box-shadow: var(--fokus-ring);
+}
+
+@media (max-width: 480px) {
+    .kartu-auth {
+        padding: 1.75rem 1.35rem 1.6rem;
+        border-radius: var(--radius-md);
+    }
+
+    h1 {
+        font-size: 1.32rem;
+    }
+
+    input {
+        font-size: 1rem;
+        min-height: 46px;
+        padding: 0.65rem 0.85rem;
+    }
+
+    button[type="submit"] {
+        min-height: 48px;
+        font-size: 0.96rem;
+    }
+
+    .tautan-bawah a {
+        display: inline-block;
+        padding: 0.35rem 0.25rem;
+    }
 }

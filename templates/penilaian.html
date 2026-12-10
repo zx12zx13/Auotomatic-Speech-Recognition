@@ -3,17 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Penilaian &mdash; SPEKTRA</title>
-    <style>
-        {
-            % include "_tokens.css" %
-        }
-
-            {
-            % include "_konten.css" %
-        }
-    </style>
+    <link rel="stylesheet" href="/styles/tokens.css">
+    <link rel="stylesheet" href="/styles/konten.css">
 </head>
 
 <body>
@@ -52,12 +45,13 @@
                     {% set grup_pertama = loop.first %}
                     {% set jml = g["daftar_nilai"] | length %}
                     {% for p in g["daftar_nilai"] %}
-                    <tr{% if loop.first and not grup_pertama %} class="grup-baru" {% endif %}>
+                    <tr
+                        class="{% if loop.first %}grup-awal{% if not grup_pertama %} grup-baru{% endif %}{% else %}grup-lanjutan{% endif %}">
                         {% if loop.first %}
-                        <td rowspan="{{ jml }}" class="waktu-sel">
+                        <td rowspan="{{ jml }}" class="waktu-sel" data-label="Waktu">
                             {{ g["created_at"] | ganti_t }}
                         </td>
-                        <td rowspan="{{ jml }}">
+                        <td rowspan="{{ jml }}" class="berkas-sel" data-label="Berkas Audio">
                             <a class="berkas-judul" href="/histori-content/{{ g['id_audio'] }}"
                                 title="Buka detail histori &amp; transkrip">
                                 {{ g["filename"] }}
@@ -79,11 +73,11 @@
                             </div>
                             {% endif %}
                         </td>
-                        <td rowspan="{{ jml }}" class="topik-sel">
+                        <td rowspan="{{ jml }}" class="topik-sel" data-label="Topik / Pertanyaan">
                             {{ g["topik"] or "-" }}
                         </td>
                         {% endif %}
-                        <td>
+                        <td class="indikator-sel" data-label="Skor per Indikator">
                             {% if jml > 1 and p["speaker_label"] %}
                             <div class="pembicara-baris-header">
                                 <span class="badge badge-pembicara">{{ p["speaker_label"] }}{% if p["role"] %} &middot;
@@ -91,32 +85,29 @@
                             </div>
                             {% endif %}
                             <div class="indikator-grid">
-                                <div class="indikator-chip"><span>Relevansi</span><strong>{{ p["score_relevansi"]
-                                        }}</strong></div>
-                                <div class="indikator-chip"><span>Konsep</span><strong>{{ p["score_konsep"] }}</strong>
+                                <div class="indikator-chip">Relevansi: <strong>{{ p["score_relevansi"] }}</strong></div>
+                                <div class="indikator-chip">Konsep: <strong>{{ p["score_konsep"] }}</strong></div>
+                                <div class="indikator-chip">Kelengkapan: <strong>{{ p["score_kelengkapan"] }}</strong>
                                 </div>
-                                <div class="indikator-chip"><span>Kelengkapan</span><strong>{{ p["score_kelengkapan"]
-                                        }}</strong></div>
-                                <div class="indikator-chip"><span>Koherensi</span><strong>{{ p["score_koherensi"]
-                                        }}</strong></div>
+                                <div class="indikator-chip">Koherensi: <strong>{{ p["score_koherensi"] }}</strong></div>
                             </div>
                         </td>
-                        <td class="sel-skor-akhir">
+                        <td class="sel-skor-akhir" data-label="Skor Akhir">
                             {% if jml > 1 and p["speaker_label"] %}
                             <div class="pembicara-sublabel">{{ p["speaker_label"] }}</div>
                             {% endif %}
                             <span class="skor-pill">{{ "%.2f" | format(p["score"]) }} <small>/ {{ p["skala_maks"]
                                     }}</small></span>
                         </td>
-                        <td class="umpan-balik">
+                        <td class="umpan-balik" data-label="Umpan Balik">
                             {% if jml > 1 and p["speaker_label"] %}
                             <div class="umpan-balik-pembicara">{{ p["speaker_label"] }}:</div>
                             {% endif %}
                             {{ p["feedback"] or "-" }}
                         </td>
-                        </tr>
-                        {% endfor %}
-                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
                 </tbody>
             </table>
         </div>

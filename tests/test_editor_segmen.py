@@ -155,6 +155,64 @@ class UjiEditorSegmen(unittest.TestCase):
             r = c.get(path)
             self.assertEqual(r.status_code, 200, f"Gagal membuka {path}")
             self.assertNotIn("% include", r.text, f"Tag include Jinja rusak pada {path}")
+            self.assertIn('/styles/tokens.css', r.text, f"Stylesheet tokens.css tidak dimuat pada {path}")
+            self.assertIn("viewport-fit=cover", r.text, f"Viewport mobile tidak ditemukan pada {path}")
+
+        # Pastikan seluruh endpoint stylesheet benar-benar menyajikan CSS utuh (desktop & mobile)
+        for css_name, expected in (
+            ("tokens.css", "--pinus:"),
+            ("shell.css", ".sidebar"),
+            ("konten.css", ".tabel-penilaian"),
+            ("auth.css", ".kartu-auth"),
+        ):
+            rc = c.get(f"/styles/{css_name}")
+            self.assertEqual(rc.status_code, 200, f"Gagal memuat /styles/{css_name}")
+            self.assertIn("text/css", rc.headers.get("content-type", ""))
+            self.assertIn(expected, rc.text)
+
+        # Pastikan shell desktop + navigasi bawah mobile hadir di dashboard dan app_view
+        for shell_path in ("/", "/app/analisis", "/app/histori", "/app/nilai"):
+            rs = c.get(shell_path)
+            self.assertIn("sidebar", rs.text, f"Sidebar desktop hilang pada {shell_path}")
+            self.assertIn("mobile-tabbar", rs.text, f"Bottom tab bar mobile hilang pada {shell_path}")
+
+    def test_semua_format_audio_diterima_dan_diproses(self):
+        import os
+        import numpy as np
+        import soundfile as sf
+        from pydub import AudioSegment
+        from tests import util_uji
+        import app
+
+        sr = 16000
+        t = np.linspace(0, 1.5, int(1.5 * sr), endpoint=False)
+        wav_src = os.path.join(util_uji.DIR_UJI, "sumber_multiformat.wav")
+        sf.write(wav_src, 0.25 * np.sin(2 * np.pi * 440 * t), sr)
+        seg = AudioSegment.from_wav(wav_src)
+
+        # Uji beberapa format non-WAV (format umum HP: m4a, ogg, flac, mp3, webm)
+        format_uji = [
+            ("uji_hp.mp3", "mp3"),
+            ("uji_hp.ogg", "ogg"),
+            ("uji_hp.flac", "flac"),
+            ("uji_hp.m4a", "ipod"),
+            ("uji_hp.webm", "webm"),
+        ]
+        for nama, fmt in format_uji:
+            jalur = os.path.join(util_uji.DIR_UJI, nama)
+            seg.export(jalur, format=fmt)
+            durasi = app.validate_audio(jalur)
+            self.assertGreater(durasi, 1.0, f"Validasi gagal untuk {nama}")
+
+            hasil_wav = app.preprocess_audio(jalur)
+            try:
+                self.assertTrue(hasil_wav.endswith("_processed.wav"), f"Hasil preprocess bukan WAV untuk {nama}")
+                self.assertTrue(os.path.exists(hasil_wav))
+                data, _ = sf.read(hasil_wav)
+                self.assertGreater(len(data), 0)
+            finally:
+                if hasil_wav != jalur and os.path.exists(hasil_wav):
+                    os.remove(hasil_wav)
 
 
 class UjiRevisiEditorSegmen(unittest.TestCase):

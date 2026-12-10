@@ -13,6 +13,7 @@ from app import (
     create_unified_app,
     tema_modul,
     CSS_SELARAS,
+    HEAD_SELARAS,
     tentukan_pembicara_guru,
     transkrip_parsial,
     ekstrak_waveform_peaks,
@@ -80,7 +81,30 @@ app = gr.mount_gradio_app(
     path="/gradio/analisis",
     theme=tema_modul(),
     css=CSS_SELARAS,
+    head=HEAD_SELARAS,
 )
+
+
+# --- Rute Stylesheet (terpisah dari Jinja <style> agar aman dari HTML formatter) ---
+_STYLESHEET_MAP = {
+    "tokens.css": "_tokens.css",
+    "shell.css": "_shell.css",
+    "konten.css": "_konten.css",
+    "auth.css": "_auth.css",
+}
+
+
+@app.get("/styles/{nama}")
+async def serve_stylesheet(nama: str):
+    berkas = _STYLESHEET_MAP.get(nama)
+    if not berkas:
+        return HTMLResponse("Stylesheet tidak ditemukan.", status_code=404)
+    lokasi = os.path.join("templates", berkas)
+    return FileResponse(
+        lokasi,
+        media_type="text/css; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 # --- Rute FastAPI ---
@@ -156,6 +180,17 @@ def _konteks_detail(detail, pesan_galat=None):
         "segmen_json_awal": json.dumps(segmen_list, ensure_ascii=False),
         "peta_peran_json": json.dumps(peta_peran, ensure_ascii=False),
         "palet_pembicara_json": json.dumps(SPEAKER_PALETTE, ensure_ascii=False),
+        "detail_config_json": json.dumps(
+            {
+                "id_audio": detail["audio"]["id_audio"],
+                "audio_duration": float(detail["audio"]["duration"] or 0),
+                "ada_berkas_audio": ada_berkas,
+                "palette": SPEAKER_PALETTE,
+                "peta_peran": peta_peran,
+                "segments": segmen_list,
+            },
+            ensure_ascii=False,
+        ),
         "ada_berkas_audio": ada_berkas,
     }
     if pesan_galat:

@@ -3,12 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Histori &mdash; SPEKTRA</title>
-    <style>
-        {% include "_tokens.css" %}
-        {% include "_konten.css" %}
-    </style>
+    <link rel="stylesheet" href="/styles/tokens.css">
+    <link rel="stylesheet" href="/styles/konten.css">
 </head>
 
 <body>
@@ -17,67 +15,72 @@
         <p class="subjudul">Seluruh audio yang pernah Anda proses, terbaru di atas.</p>
 
         {% if histori %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Waktu Unggah</th>
-                    <th>Nama Berkas</th>
-                    <th>Durasi</th>
-                    <th>Lama Proses</th>
-                    <th>Status</th>
-                    <th>Skor Akhir</th>
-                    <th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for h in histori %}
-                <tr>
-                    <td>{{ h["uploaded_at"] | ganti_t }}</td>
-                    <td>{{ h["filename"] }}</td>
-                    <td>{{ h["duration"] | durasi }}</td>
-                    {# Proses lama tersimpan sebelum lama proses dicatat, jadi
-                    nilainya kosong. Ditampilkan sebagai "-" apa adanya,
-                    bukan diisi angka karangan. #}
-                    <td>{{ h["processing_time"] | durasi }}</td>
-                    <td>
-                        {% if h["status"] == "selesai" %}
-                        <span class="badge badge-selesai">Selesai</span>
-                        {% else %}
-                        <span class="badge badge-diproses">{{ h["status"] | capitalize }}</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        {% if h["daftar_skor"] and h["daftar_skor"]|length > 1 %}
-                        {% for ds in h["daftar_skor"] %}
-                        <div style="margin-bottom:0.2rem; white-space:nowrap">
-                            {% if ds["speaker_label"] %}<span class="skor-kosong">{{ ds["speaker_label"] }}:</span> {% endif %}
-                            <span class="skor">{{ "%.2f" | format(ds["score"]) }} / {{ ds["skala_maks"] }}</span>
-                        </div>
-                        {% endfor %}
-                        {% elif h["score"] is not none %}
-                        {# Skala diambil dari barisnya sendiri, bukan ditulis tetap:
-                        penilaian lama berskala 1-4 dan yang baru 1-5. #}
-                        <span class="skor">{{ "%.2f" | format(h["score"]) }} / {{ h["skala_maks"] }}</span>
-                        {% else %}
-                        <span class="skor-kosong">tidak dinilai</span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div class="aksi">
-                            <a class="tombol" href="/histori-content/{{ h['id_audio'] }}">Detail</a>
-                            {# Konfirmasi wajib: penghapusan ikut membuang
-                            transkrip, skor, dan rekaman suaranya, dan tidak
-                            dapat dibatalkan. #}
-                            <form method="post" action="/histori-content/{{ h['id_audio'] }}/hapus"
-                                onsubmit="return confirm('Hapus riwayat &quot;{{ h['filename'] }}&quot;?\n\nTranskrip, skor, dan rekaman suaranya ikut terhapus permanen.');">
-                                <button class="tombol tombol-bahaya" type="submit">Hapus</button>
-                            </form>
-                        </div>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="tabel-wrap">
+            <table class="tabel-histori" aria-label="Daftar riwayat pemrosesan audio">
+                <thead>
+                    <tr>
+                        <th>Waktu Unggah</th>
+                        <th>Nama Berkas</th>
+                        <th>Durasi</th>
+                        <th>Lama Proses</th>
+                        <th>Status</th>
+                        <th>Skor Akhir</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for h in histori %}
+                    <tr>
+                        <td class="waktu-sel" data-label="Waktu Unggah">{{ h["uploaded_at"] | ganti_t }}</td>
+                        <td class="berkas-sel" data-label="Nama Berkas">
+                            <a class="berkas-judul" href="/histori-content/{{ h['id_audio'] }}">{{ h["filename"] }}</a>
+                        </td>
+                        <td data-label="Durasi">{{ h["duration"] | durasi }}</td>
+                        {# Proses lama tersimpan sebelum lama proses dicatat, jadi
+                        nilainya kosong. Ditampilkan sebagai "-" apa adanya,
+                        bukan diisi angka karangan. #}
+                        <td data-label="Lama Proses">{{ h["processing_time"] | durasi }}</td>
+                        <td data-label="Status">
+                            {% if h["status"] == "selesai" %}
+                            <span class="badge badge-selesai">Selesai</span>
+                            {% else %}
+                            <span class="badge badge-diproses">{{ h["status"] | capitalize }}</span>
+                            {% endif %}
+                        </td>
+                        <td data-label="Skor Akhir">
+                            {% if h["daftar_skor"] and h["daftar_skor"]|length > 1 %}
+                            {% for ds in h["daftar_skor"] %}
+                            <div style="margin-bottom:0.2rem; white-space:nowrap">
+                                {% if ds["speaker_label"] %}<span class="skor-kosong">{{ ds["speaker_label"] }}:</span>
+                                {% endif %}
+                                <span class="skor">{{ "%.2f" | format(ds["score"]) }} / {{ ds["skala_maks"] }}</span>
+                            </div>
+                            {% endfor %}
+                            {% elif h["score"] is not none %}
+                            {# Skala diambil dari barisnya sendiri, bukan ditulis tetap:
+                            penilaian lama berskala 1-4 dan yang baru 1-5. #}
+                            <span class="skor">{{ "%.2f" | format(h["score"]) }} / {{ h["skala_maks"] }}</span>
+                            {% else %}
+                            <span class="skor-kosong">tidak dinilai</span>
+                            {% endif %}
+                        </td>
+                        <td class="aksi-sel" data-label="Aksi">
+                            <div class="aksi">
+                                <a class="tombol" href="/histori-content/{{ h['id_audio'] }}">Detail</a>
+                                {# Konfirmasi wajib: penghapusan ikut membuang
+                                transkrip, skor, dan rekaman suaranya, dan tidak
+                                dapat dibatalkan. #}
+                                <form method="post" action="/histori-content/{{ h['id_audio'] }}/hapus"
+                                    onsubmit="return confirm('Hapus riwayat &quot;{{ h['filename'] }}&quot;?\n\nTranskrip, skor, dan rekaman suaranya ikut terhapus permanen.');">
+                                    <button class="tombol tombol-bahaya" type="submit">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="kosong">
             <strong>Belum ada riwayat.</strong>

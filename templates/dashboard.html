@@ -3,12 +3,11 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Dashboard &mdash; SPEKTRA &middot; Sistem Evaluasi Respons Lisan</title>
+    <link rel="stylesheet" href="/styles/tokens.css">
+    <link rel="stylesheet" href="/styles/shell.css">
     <style>
-        {% include "_tokens.css" %}
-        {% include "_shell.css" %}
-
         .content {
             padding: 2.2rem 2.4rem;
             overflow-y: auto;
@@ -184,6 +183,52 @@
             padding-top: 0.85rem;
             border-top: 1px solid var(--garis);
         }
+
+        @media (max-width: 860px) {
+            .content {
+                padding: 1.25rem 1rem calc(var(--tabbar-height) + 1.5rem + env(safe-area-inset-bottom, 0px));
+            }
+
+            .sapaan {
+                margin-bottom: 1.25rem;
+            }
+
+            .sapaan h2 {
+                font-size: 1.32rem;
+            }
+
+            .sapaan p {
+                font-size: 0.86rem;
+            }
+
+            .info-cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.75rem;
+                margin-bottom: 1.65rem;
+            }
+
+            .info-card {
+                padding: 1rem 1rem;
+            }
+
+            .info-card .value {
+                font-size: 1.55rem;
+            }
+
+            .module-grid {
+                grid-template-columns: 1fr;
+                gap: 0.85rem;
+            }
+
+            .module-card {
+                padding: 1.2rem 1.2rem 1.1rem;
+            }
+
+            .module-card:active {
+                transform: scale(0.99);
+                background: var(--permukaan-2);
+            }
+        }
     </style>
 </head>
 
@@ -243,13 +288,27 @@
 
     <div class="main-wrapper">
         <header class="header">
-            <div>
-                <h1>Dashboard</h1>
-                <div class="sub-header-desc">Sistem Penilaian &amp; Transkripsi Respons Audio</div>
+            <div class="header-left">
+                <div class="header-mobile-brand" aria-hidden="true">
+                    <span class="gelombang">
+                        <i style="--t:.4"></i><i style="--t:.8"></i><i style="--t:1"></i><i style="--t:.55"></i><i
+                            style="--t:.75"></i>
+                    </span>
+                </div>
+                <div class="header-titles">
+                    <h1>Dashboard</h1>
+                    <div class="sub-header-desc">Sistem Penilaian &amp; Transkripsi Respons Audio</div>
+                </div>
             </div>
-            <form class="logout-form" action="/logout" method="post">
-                <button type="submit">Keluar</button>
-            </form>
+            <div class="header-actions">
+                <div class="mobile-user-chip" title="{{ user.username }} (Guru)">
+                    <span class="avatar-sm">{{ user.username[0] | upper }}</span>
+                    <span class="uname-sm">{{ user.username }}</span>
+                </div>
+                <form class="logout-form" action="/logout" method="post">
+                    <button type="submit">Keluar</button>
+                </form>
+            </div>
         </header>
 
         <main class="content">
@@ -344,6 +403,45 @@
             </section>
         </main>
     </div>
+
+    <nav class="mobile-tabbar" aria-label="Navigasi utama">
+        <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}" {% if active_page=='dashboard'
+            %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Dashboard</span>
+        </a>
+        <a href="/app/analisis" class="{{ 'active' if active_page == 'analisis' else '' }}" {% if
+            active_page=='analisis' %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <span>Analisis</span>
+        </a>
+        <a href="/app/histori" class="{{ 'active' if active_page == 'histori' else '' }}" {% if active_page=='histori'
+            %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>Histori</span>
+        </a>
+        <a href="/app/nilai" class="{{ 'active' if active_page == 'nilai' else '' }}" {% if active_page=='nilai'
+            %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span>Penilaian</span>
+        </a>
+    </nav>
 </body>
 
 </html>

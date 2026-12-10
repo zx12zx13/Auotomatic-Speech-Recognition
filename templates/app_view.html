@@ -3,22 +3,21 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{{ title }} &mdash; SPEKTRA &middot; Sistem Evaluasi Respons Lisan</title>
+    <link rel="stylesheet" href="/styles/tokens.css">
+    <link rel="stylesheet" href="/styles/shell.css">
     <style>
-        {% include "_tokens.css" %}
-        {% include "_shell.css" %}
-
         html,
         body {
             height: 100vh;
+            height: 100dvh;
             overflow: hidden;
         }
 
         .content {
             padding: 0;
-            flex-grow: 1;
-            height: calc(100vh - 64px);
+            flex: 1 1 auto;
             min-height: 0;
             overflow: hidden;
         }
@@ -28,6 +27,14 @@
             height: 100%;
             border: none;
             display: block;
+        }
+
+        @media (max-width: 860px) {
+            .main-wrapper {
+                height: 100vh;
+                height: 100dvh;
+                padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
+            }
         }
     </style>
 </head>
@@ -88,21 +95,35 @@
 
     <div class="main-wrapper">
         <header class="header">
-            <div>
-                <h1>{{ title }}</h1>
-                <div class="sub-header-desc">
-                    {% if active_page == 'analisis' %}
-                    Transkripsi otomatis Whisper ASR, pemisahan pembicara Pyannote, dan penilaian rubrik LLM.
-                    {% elif active_page == 'histori' %}
-                    Arsip berkas rekaman lisan, transkrip, dan riwayat evaluasi per sesi.
-                    {% elif active_page == 'nilai' %}
-                    Rekapitulasi skor indikator rubrik akademik dan umpan balik siswa.
-                    {% endif %}
+            <div class="header-left">
+                <div class="header-mobile-brand" aria-hidden="true">
+                    <span class="gelombang">
+                        <i style="--t:.4"></i><i style="--t:.8"></i><i style="--t:1"></i><i style="--t:.55"></i><i
+                            style="--t:.75"></i>
+                    </span>
+                </div>
+                <div class="header-titles">
+                    <h1>{{ title }}</h1>
+                    <div class="sub-header-desc">
+                        {% if active_page == 'analisis' %}
+                        Transkripsi otomatis Whisper ASR, pemisahan pembicara Pyannote, dan penilaian rubrik LLM.
+                        {% elif active_page == 'histori' %}
+                        Arsip berkas rekaman lisan, transkrip, dan riwayat evaluasi per sesi.
+                        {% elif active_page == 'nilai' %}
+                        Rekapitulasi skor indikator rubrik akademik dan umpan balik siswa.
+                        {% endif %}
+                    </div>
                 </div>
             </div>
-            <form class="logout-form" action="/logout" method="post">
-                <button type="submit">Keluar</button>
-            </form>
+            <div class="header-actions">
+                <div class="mobile-user-chip" title="{{ user.username }} (Guru)">
+                    <span class="avatar-sm">{{ user.username[0] | upper }}</span>
+                    <span class="uname-sm">{{ user.username }}</span>
+                </div>
+                <form class="logout-form" action="/logout" method="post">
+                    <button type="submit">Keluar</button>
+                </form>
+            </div>
         </header>
 
         <main class="content">
@@ -113,6 +134,45 @@
             <iframe src="{{ iframe_src }}" allow="microphone"></iframe>
         </main>
     </div>
+
+    <nav class="mobile-tabbar" aria-label="Navigasi utama">
+        <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}" {% if active_page=='dashboard'
+            %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Dashboard</span>
+        </a>
+        <a href="/app/analisis" class="{{ 'active' if active_page == 'analisis' else '' }}" {% if
+            active_page=='analisis' %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+            <span>Analisis</span>
+        </a>
+        <a href="/app/histori" class="{{ 'active' if active_page == 'histori' else '' }}" {% if active_page=='histori'
+            %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span>Histori</span>
+        </a>
+        <a href="/app/nilai" class="{{ 'active' if active_page == 'nilai' else '' }}" {% if active_page=='nilai'
+            %}aria-current="page" {% endif %}>
+            <svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 11l3 3L22 4"></path>
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span>Penilaian</span>
+        </a>
+    </nav>
 </body>
 
 </html>

@@ -105,9 +105,16 @@ def pyannote_diarization(audio_path, num_speakers):
 MIN_SPEECH_DURATION_S = 0.5
 
 # ==============================
-# AUDIO VALIDATION
+# AUDIO VALIDATION & UNIVERSAL FORMAT SUPPORT
 # ==============================
-SUPPORTED_AUDIO_FORMATS = (".wav", ".mp3")
+# Seluruh format audio/media yang dapat didekode FFmpeg diterima tanpa batasan
+# ekstensi (WAV, MP3, M4A, OGG, OPUS, AAC, FLAC, WMA, AMR, 3GP, WEBM, MP4, dll.).
+SUPPORTED_AUDIO_FORMATS = ()
+
+# Format yang dapat diputar secara natif di seluruh peramban (iOS Safari,
+# Android Chrome, dan Desktop). Format lain dikonversi otomatis saat disimpan
+# agar pemutaran ulang dari histori selalu berjalan lancar di HP maupun laptop.
+BROWSER_NATIVE_AUDIO_FORMATS = (".wav", ".mp3", ".m4a")
 
 
 class AudioValidationError(Exception):
@@ -144,28 +151,73 @@ def _nama_aman(nama):
 def simpan_rekaman(audio_path):
     """Menyalin rekaman ke direktori tetap; mengembalikan lokasinya atau None.
 
+    Bila format asal bukan format natif peramban lintas-perangkat (.wav/.mp3/.m4a),
+    salinan dikonversi otomatis ke .mp3 via FFmpeg agar dapat diputar ulang di
+    semua peramban HP (iOS Safari/Android Chrome) maupun desktop.
+
     Kegagalan penyalinan tidak boleh membatalkan proses yang sudah berjalan:
     transkrip dan skor tetap sahih walau audionya tidak dapat diputar ulang.
     Kegagalan dilaporkan ke konsol agar tetap terlihat.
     """
     try:
         os.makedirs(DIR_REKAMAN, exist_ok=True)
-        tujuan = os.path.join(
-            DIR_REKAMAN, f"{int(time.time() * 1000)}_{_nama_aman(audio_path)}"
-        )
-        shutil.copy2(audio_path, tujuan)
-        print(f"Salinan rekaman disimpan: {tujuan}")
-        return tujuan
+        nama_bersih = _nama_aman(audio_path)
+        ext = os.path.splitext(nama_bersih)[1].lower()
+        prefix = str(int(time.time() * 1000))
+
+        if ext in BROWSER_NATIVE_AUDIO_FORMATS:
+            tujuan = os.path.join(DIR_REKAMAN, f"{prefix}_{nama_bersih}")
+            shutil.copy2(audio_path, tujuan)
+            print(f"Salinan rekaman disimpan: {tujuan}")
+            return tujuan
+
+        # Format non-standar browser (mis. .opus, .amr, .wma, .3gp, .ogg, .webm, .flac, .aac):
+        # konversi ke .mp3 agar selalu bisa diputar di iPhone & Android.
+        dasar = os.path.splitext(nama_bersih)[0] or "rekaman"
+        tujuan_mp3 = os.path.join(DIR_REKAMAN, f"{prefix}_{dasar}.mp3")
+        try:
+            seg = AudioSegment.from_file(audio_path)
+            seg.export(tujuan_mp3, format="mp3", bitrate="128k")
+            print(f"Salinan rekaman dikonversi & disimpan: {tujuan_mp3}")
+            return tujuan_mp3
+        except Exception:
+            tujuan = os.path.join(DIR_REKAMAN, f"{prefix}_{nama_bersih}")
+            shutil.copy2(audio_path, tujuan)
+            print(f"Salinan rekaman disimpan (asli): {tujuan}")
+            return tujuan
     except Exception as e:
         print(f"PERINGATAN: salinan rekaman GAGAL disimpan ({type(e).__name__}: {e}).")
         print("PERINGATAN: audio tidak akan dapat diputar ulang dari histori.")
         return None
 
 
+def _siapkan_audio_pemutar(audio_path):
+    """Memastikan audio dapat diputar di elemen <audio> peramban (termasuk iOS/Android).
+
+    Untuk .wav/.mp3/.m4a langsung dipakai; untuk format lain (mis. .amr, .wma,
+    .opus, .3gp, .webm, .mkv) dibuat salinan sementara .wav yang universal.
+    """
+    if not audio_path or not os.path.exists(audio_path):
+        return audio_path
+    ext = os.path.splitext(audio_path)[1].lower()
+    if ext in BROWSER_NATIVE_AUDIO_FORMATS:
+        return audio_path
+    try:
+        dasar = os.path.splitext(audio_path)[0]
+        tujuan_wav = f"{dasar}_play.wav"
+        if not os.path.exists(tujuan_wav):
+            AudioSegment.from_file(audio_path).export(tujuan_wav, format="wav")
+        return tujuan_wav
+    except Exception as e:
+        print(f"PERINGATAN: konversi audio pemutar gagal ({type(e).__name__}: {e}).")
+        return audio_path
+
+
 def validate_audio(audio_path):
     """Memvalidasi berkas audio sesuai tahap [2] pipeline penelitian.
 
-    Memeriksa keberadaan berkas, kesesuaian format, ukuran bukan 0 byte,
+    Menerima seluruh format audio/media yang dapat didekode FFmpeg tanpa
+    pembatasan ekstensi. Memeriksa keberadaan berkas, ukuran bukan 0 byte,
     keterbacaan isi berkas, serta durasi lebih dari 0 detik. Mengembalikan
     durasi rekaman dalam detik bila seluruh kriteria terpenuhi.
     """
@@ -175,25 +227,22 @@ def validate_audio(audio_path):
         raise AudioValidationError("File audio tidak ditemukan. Silakan unggah ulang.")
 
     ext = os.path.splitext(audio_path)[1].lower()
-    if ext not in SUPPORTED_AUDIO_FORMATS:
-        raise AudioValidationError(
-            f"Format '{ext or 'tanpa ekstensi'}' tidak didukung. "
-            f"Gunakan {' atau '.join(SUPPORTED_AUDIO_FORMATS)}."
-        )
 
     if os.path.getsize(audio_path) == 0:
         raise AudioValidationError(
             "File audio kosong (0 byte). Silakan unggah berkas yang benar-benar berisi rekaman."
         )
 
-    # Ekstensi yang benar tidak menjamin isi berkas benar-benar audio. Pembacaan
-    # berkas di sini sekaligus menjadi pemeriksaan corrupt: berkas rusak atau
-    # berkas non-audio yang disamarkan akan gagal di titik ini.
+    # Pemeriksaan isi sebenarnya via FFmpeg/pydub: seluruh format audio valid
+    # (WAV, MP3, M4A, OGG, OPUS, AAC, FLAC, WMA, AMR, 3GP, WEBM, MP4, dll.)
+    # lolos di sini, sedangkan berkas non-audio atau corrupt ditolak.
     try:
         segment = AudioSegment.from_file(audio_path)
     except Exception as e:
         raise AudioValidationError(
-            f"File audio tidak dapat dibaca atau rusak (corrupt). Detail: {type(e).__name__}."
+            f"Format berkas '{ext or 'tanpa ekstensi'}' tidak didukung, tidak dapat dibaca, "
+            f"atau rusak (corrupt). Pastikan berkas berisi rekaman audio yang valid. "
+            f"Detail: {type(e).__name__}."
         ) from e
 
     duration = segment.duration_seconds
@@ -202,57 +251,78 @@ def validate_audio(audio_path):
             "Durasi rekaman 0 detik. Silakan unggah rekaman yang berisi suara."
         )
 
-    print(f"Validasi audio lolos: format={ext}, durasi={duration:.2f} detik")
+    print(f"Validasi audio lolos: format={ext or 'auto'}, durasi={duration:.2f} detik")
     return duration
 
 
 # ==============================
 # AUDIO PRE-PROCESSING
 # ==============================
+def _muat_audio_mono_float(audio_path):
+    """Memuat berkas audio dalam format apa pun menjadi sinyal mono float32 [-1, 1] + sample rate."""
+    try:
+        data, samplerate = sf.read(audio_path, dtype="float32")
+        if data.ndim > 1:
+            data = data[:, 0]
+        return data, int(samplerate)
+    except Exception:
+        # Jalur universal melalui FFmpeg/pydub untuk M4A, MP3, AAC, OPUS, WMA, AMR, WEBM, MP4, dll.
+        seg = AudioSegment.from_file(audio_path).set_channels(1)
+        arr = np.array(seg.get_array_of_samples(), dtype=np.float32)
+        maks_int = float(1 << (8 * seg.sample_width - 1)) if seg.sample_width else 32768.0
+        data = arr / max(maks_int, 1.0)
+        return data, int(seg.frame_rate)
+
+
 def preprocess_audio(audio_path):
     print("Mulai pra-pemrosesan audio...")
-    
+    dasar = os.path.splitext(audio_path)[0]
+    processed_audio_path = f"{dasar}_processed.wav"
+
     # 1. Noise Reduction
     print("   - Mengurangi noise...")
     try:
-        data, samplerate = sf.read(audio_path)
-        # Ambil channel pertama jika stereo
-        if data.ndim > 1:
-            data = data[:, 0]
-        
+        data, samplerate = _muat_audio_mono_float(audio_path)
+
         # Lakukan noise reduction
         reduced_noise_data = nr.reduce_noise(y=data, sr=samplerate)
-        
+        reduced_noise_data = np.clip(reduced_noise_data, -1.0, 1.0)
+
         # 2. Normalisasi Volume
         print("   - Normalisasi volume...")
         # Konversi ke format yang bisa dibaca Pydub (16-bit PCM)
         normalized_data = (reduced_noise_data * 32767).astype("int16")
-        
+
         # Buat AudioSegment dari data numpy
         audio_segment = AudioSegment(
-            normalized_data.tobytes(), 
+            normalized_data.tobytes(),
             frame_rate=samplerate,
-            sample_width=normalized_data.dtype.itemsize, 
-            channels=1
+            sample_width=normalized_data.dtype.itemsize,
+            channels=1,
         )
-        
+
         # Terapkan normalisasi
         normalized_audio = effects.normalize(audio_segment)
-        
-        # Simpan file yang sudah diproses
-        processed_audio_path = audio_path.rsplit('.', 1)[0] + "_processed.wav"
+
+        # Simpan file yang sudah diproses dalam format WAV standar agar kompatibel penuh dengan Whisper & Pyannote
         normalized_audio.export(processed_audio_path, format="wav")
-        
+
         print(f"Pra-pemrosesan selesai. File disimpan di: {processed_audio_path}")
         return processed_audio_path
 
     except Exception as e:
-        # Fallback ke audio mentah, tetapi jangan sampai kegagalan ini lolos tanpa terlihat:
-        # tanpa peringatan eksplisit, seluruh hasil transkripsi bisa berasal dari audio
-        # yang belum dinormalisasi maupun dibersihkan dari noise.
+        # Fallback: tetap konversi ke WAV agar format non-WAV (M4A/AMR/OPUS/WMA/MP4)
+        # tidak membuat Pyannote gagal membaca berkas mentah.
         print(f"PERINGATAN: pra-pemrosesan GAGAL ({type(e).__name__}: {e}).")
-        print("PERINGATAN: audio diproses dalam kondisi mentah, tanpa noise reduction dan normalisasi.")
-        return audio_path # Kembalikan path asli jika gagal
+        print("PERINGATAN: mencoba konversi langsung ke WAV tanpa noise reduction.")
+        try:
+            seg = AudioSegment.from_file(audio_path).set_channels(1)
+            seg = effects.normalize(seg)
+            seg.export(processed_audio_path, format="wav")
+            return processed_audio_path
+        except Exception as e2:
+            print(f"PERINGATAN: konversi WAV cadangan juga gagal ({type(e2).__name__}: {e2}).")
+            return audio_path  # Kembalikan path asli jika gagal total
 
 
 # ==============================
@@ -1050,9 +1120,10 @@ def tahap1_transkrip_dan_diarisasi(
         print(f"Pipeline diarization selesai ({waktu_tahap['diarize']:.1f} detik).")
 
         progress(0.95, desc="Menyiapkan visualisasi audio & editor segmen...")
+        audio_putar = _siapkan_audio_pemutar(audio_file)
         editor_json = konversi_segmen_ke_editor_json(
             segmen_terstruktur,
-            audio_file=audio_file,
+            audio_file=audio_putar,
             durasi_audio=durasi_audio,
         )
         dialogue_html = format_dialogue_html(segmen_terstruktur)
@@ -1064,6 +1135,7 @@ def tahap1_transkrip_dan_diarisasi(
         durasi_tahap1 = round(time.perf_counter() - mulai_proses, 2)
         audio_state = {
             "audio_file": audio_file,
+            "audio_putar": audio_putar,
             "durasi_audio": durasi_audio,
             "model_name": model_name,
             "waktu_tahap": waktu_tahap,
@@ -1078,7 +1150,7 @@ def tahap1_transkrip_dan_diarisasi(
             dialogue_html,
             full_text_md,
             audio_state,
-            audio_file,
+            audio_putar,
             gr.update(selected="tab-editor"),
             banner_html,
             gr.update(visible=True),
@@ -1474,6 +1546,37 @@ def asr_pipeline(audio_file, num_speakers_val, topik="", pembicara_dinilai=1, mo
 # ==============================
 # GRADIO UNIFIED INTERFACE (APPLE HIG)
 # ==============================
+# Script & Viewport untuk Gradio (HP viewport-fit + bebas pilih semua format audio)
+HEAD_SELARAS = """
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+(function () {
+    function bukaBatasanFormatAudio() {
+        document.querySelectorAll('.gradio-audio input[type="file"], input[type="file"][accept*="audio"]').forEach(function (inp) {
+            if (inp.hasAttribute('accept')) {
+                inp.removeAttribute('accept');
+            }
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bukaBatasanFormatAudio);
+    } else {
+        bukaBatasanFormatAudio();
+    }
+    var obs = new MutationObserver(bukaBatasanFormatAudio);
+    var startObs = function () {
+        if (document.body) {
+            obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['accept'] });
+            bukaBatasanFormatAudio();
+        }
+    };
+    if (document.body) startObs();
+    else document.addEventListener('DOMContentLoaded', startObs);
+})();
+</script>
+"""
+
+
 def tema_modul():
     return gr.themes.Soft(
         primary_hue="blue",
@@ -1599,10 +1702,105 @@ html, body {
 @media (max-width: 960px) {
     #row-utama {
         flex-direction: column !important;
+        gap: 0.9rem !important;
     }
     #panel-masukan, #panel-hasil {
         min-height: auto !important;
         width: 100% !important;
+    }
+}
+
+@media (max-width: 768px) {
+    .gradio-container {
+        padding: 0.7rem max(0.65rem, env(safe-area-inset-right, 0px)) 2rem max(0.65rem, env(safe-area-inset-left, 0px)) !important;
+    }
+
+    #panel-masukan, #panel-hasil {
+        padding: 0.95rem 0.9rem !important;
+        border-radius: 14px !important;
+    }
+
+    .inspector-header {
+        flex-wrap: wrap;
+        gap: 0.4rem;
+    }
+
+    /* Target sentuh Apple HIG >= 44pt & cegah zoom otomatis iOS */
+    textarea, input[type="text"] {
+        font-size: 16px !important;
+        padding: 0.55rem 0.75rem !important;
+    }
+
+    #tombol-step-1, #tombol-step-2-left,
+    #tombol-lanjut, #tombol-instan, #tombol-step-1-ulang,
+    #tombol-refresh-preview, #tombol-step-2-editor, #tombol-ubah-audio {
+        min-height: 44px !important;
+        font-size: 0.88rem !important;
+    }
+
+    #baris-aksi-sekunder {
+        flex-direction: column !important;
+        gap: 0.5rem !important;
+    }
+
+    #tombol-instan, #tombol-step-1-ulang {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+    }
+
+    #summary-header-row {
+        flex-wrap: wrap !important;
+        gap: 0.55rem !important;
+    }
+
+    .audio-summary-card .summary-name {
+        max-width: 220px;
+    }
+
+    #tombol-ubah-audio {
+        width: 100% !important;
+    }
+
+    #editor-toolbar-row {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.5rem !important;
+    }
+
+    #editor-toolbar-row button {
+        width: 100% !important;
+    }
+
+    #wizard-tabs > .tab-nav button, #wizard-tabs > div:first-child button,
+    .tab-nav button, .tabs > div:first-child button {
+        min-height: 40px !important;
+        padding: 0.5rem 0.75rem !important;
+        font-size: 0.82rem !important;
+    }
+
+    .tab-nav, .tabs > div:first-child {
+        -webkit-overflow-scrolling: touch !important;
+    }
+
+    .empty-state-box {
+        padding: 2.2rem 1rem;
+    }
+
+    #hasil-penilaian table,
+    .tabel-koreksi {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .dialogue-header {
+        flex-wrap: wrap;
+        gap: 0.35rem;
+    }
+
+    .compare-header {
+        flex-wrap: wrap;
+        gap: 0.35rem;
     }
 }
 
@@ -2844,6 +3042,132 @@ EDITOR_SEGMEN_CSS = r"""
     border-color: #c9261d;
     color: #ffffff;
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .sp-row-active .sp-play-btn {
+        animation: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .sp-wave-card {
+        padding: 0.75rem 0.8rem;
+    }
+    .sp-canvas-wrap {
+        touch-action: pan-y;
+    }
+    .sp-btn-play-main {
+        min-height: 42px;
+        padding: 0.45rem 0.9rem;
+        font-size: 0.84rem;
+    }
+    .sp-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .sp-toolbar-grp {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.45rem;
+    }
+    .sp-btn {
+        justify-content: center;
+        min-height: 42px;
+        font-size: 0.82rem;
+        padding: 0.45rem 0.7rem;
+    }
+    .sp-table-scroll {
+        max-height: none;
+        overflow: visible;
+        border: none;
+        background: transparent;
+    }
+    .sp-table thead {
+        display: none;
+    }
+    .sp-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+    }
+    .sp-table tr.sp-row {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 0.5rem 0.55rem;
+        align-items: center;
+        background: #f8f8fa;
+        border: 1px solid rgba(0, 0, 0, 0.09);
+        border-left: 4px solid var(--spk-accent, #94a3b8);
+        border-radius: 12px;
+        padding: 0.75rem 0.8rem;
+    }
+    .sp-table tr.sp-row td {
+        border: none;
+        padding: 0;
+    }
+    .sp-table tr.sp-row td:first-child {
+        border-left: none;
+        grid-column: 1;
+        grid-row: 1;
+        text-align: left !important;
+    }
+    .sp-table tr.sp-row td:nth-child(3) {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    .sp-table tr.sp-row td:nth-child(2) {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .sp-table tr.sp-row td:nth-child(4) {
+        grid-column: 1 / -1;
+        grid-row: 3;
+    }
+    .sp-table tr.sp-row td:nth-child(5) {
+        grid-column: 1 / -1;
+        grid-row: 4;
+    }
+    .sp-play-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 0.84rem;
+    }
+    .sp-spk-sel {
+        min-height: 40px;
+        font-size: 0.9rem;
+        padding: 0.4rem 0.55rem;
+    }
+    .sp-time-wrap {
+        display: flex;
+        width: 100%;
+        gap: 0.4rem;
+    }
+    .sp-time-in {
+        flex: 1 1 0;
+        width: auto;
+        min-height: 40px;
+        font-size: 16px;
+        text-align: center;
+    }
+    .sp-text-in {
+        min-width: 0;
+        min-height: 44px;
+        font-size: 16px;
+        padding: 0.5rem 0.65rem;
+    }
+    .sp-acts {
+        display: grid;
+        grid-template-columns: 1fr 1fr 44px;
+        gap: 0.45rem;
+        width: 100%;
+    }
+    .sp-act-btn {
+        min-height: 40px;
+        font-size: 0.82rem;
+        padding: 0.4rem 0.5rem;
+        text-align: center;
+    }
+}
 """
 
 
@@ -3439,13 +3763,30 @@ btnPlayMain.addEventListener('click', () => {
   updateActiveIndicator();
 });
 
-canvasWrap.addEventListener('click', (e) => {
+function seekCanvasAtClientX(clientX) {
   const rect = canvas.getBoundingClientRect();
-  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  if (!rect.width) return;
+  const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   audioEl.currentTime = frac * getEffectiveDuration();
   drawWaveform();
   updateActiveIndicator();
+}
+
+canvasWrap.addEventListener('click', (e) => {
+  seekCanvasAtClientX(e.clientX);
 });
+
+canvasWrap.addEventListener('touchstart', (e) => {
+  if (e.touches && e.touches.length > 0) {
+    seekCanvasAtClientX(e.touches[0].clientX);
+  }
+}, { passive: true });
+
+canvasWrap.addEventListener('touchmove', (e) => {
+  if (e.touches && e.touches.length > 0) {
+    seekCanvasAtClientX(e.touches[0].clientX);
+  }
+}, { passive: true });
 
 canvasWrap.addEventListener('mousemove', (e) => {
   const rect = canvas.getBoundingClientRect();
@@ -3568,14 +3909,13 @@ def create_unified_app():
                                 <span class="step-badge">1</span>
                                 <h3 class="step-title">Rekaman Suara Siswa</h3>
                             </div>
-                            <p class="step-subtitle">Unggah berkas suara (.wav / .mp3) atau rekam langsung melalui mikrofon.</p>
+                            <p class="step-subtitle">Unggah berkas suara dalam format apa pun (MP3, WAV, M4A, OGG, OPUS, AAC, FLAC, WMA, AMR, WEBM, MP4, dll.) atau rekam langsung melalui mikrofon.</p>
                         </div>
                         """)
                         audio_input = gr.Audio(
                             label="Berkas Audio atau Mikrofon",
                             sources=["upload", "microphone"],
                             type="filepath",
-                            format="wav",
                             show_label=False,
                         )
 
@@ -3856,5 +4196,5 @@ def create_unified_app():
 
 
 if __name__ == "__main__":
-    create_unified_app().launch(theme=tema_modul(), css=CSS_SELARAS)
+    create_unified_app().launch(theme=tema_modul(), css=CSS_SELARAS, head=HEAD_SELARAS)
 

@@ -163,22 +163,48 @@ body {
     margin-left: 256px;
     width: calc(100% - 256px);
     height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     background: var(--kertas);
+    min-width: 0;
 }
 
 .header {
     background: rgba(255, 255, 255, 0.88);
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
-    height: 64px;
+    min-height: 64px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 2rem;
+    gap: 0.75rem;
+    padding: 0.5rem 2rem;
     border-bottom: 1px solid var(--garis);
     flex-shrink: 0;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+}
+
+.header-mobile-brand {
+    display: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--pinus-muda);
+    border: 1px solid rgba(0, 113, 227, 0.14);
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.header-titles {
+    min-width: 0;
 }
 
 .header h1 {
@@ -189,12 +215,63 @@ body {
     margin: 0;
     color: var(--tinta);
     line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .header .sub-header-desc {
     font-size: 0.8rem;
     color: var(--redup);
     margin-top: 0.15rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+}
+
+.mobile-user-chip {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.55rem 0.2rem 0.25rem;
+    border-radius: 99px;
+    background: rgba(0, 0, 0, 0.035);
+    border: 1px solid var(--garis);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--tinta);
+    max-width: 120px;
+}
+
+.mobile-user-chip .avatar-sm {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--pinus-muda);
+    color: var(--pinus-tua);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.mobile-user-chip .uname-sm {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.logout-form {
+    margin: 0;
 }
 
 .logout-form button {
@@ -205,10 +282,11 @@ body {
     font-family: var(--f-body);
     font-size: 0.82rem;
     font-weight: 500;
-    min-height: 34px;
-    padding: 0.38rem 0.9rem;
+    min-height: 36px;
+    padding: 0.4rem 0.9rem;
     border-radius: var(--radius-sm);
     transition: all 0.15s ease;
+    white-space: nowrap;
 }
 
 .logout-form button:hover {
@@ -220,4 +298,124 @@ body {
 .logout-form button:focus-visible {
     outline: none;
     box-shadow: var(--fokus-ring);
+}
+
+/* ---------- Navigasi Bawah Mobile (Apple HIG iOS Tab Bar) ---------- */
+.mobile-tabbar {
+    display: none;
+}
+
+@media (max-width: 860px) {
+    body {
+        display: block;
+    }
+
+    .sidebar {
+        display: none;
+    }
+
+    .main-wrapper {
+        margin-left: 0;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
+    .header {
+        min-height: 56px;
+        padding: calc(0.45rem + env(safe-area-inset-top, 0px)) max(0.9rem, env(safe-area-inset-right, 0px)) 0.45rem max(0.9rem, env(safe-area-inset-left, 0px));
+        position: sticky;
+        top: 0;
+        z-index: 90;
+    }
+
+    .header-mobile-brand {
+        display: inline-flex;
+    }
+
+    .header h1 {
+        font-size: 1.05rem;
+    }
+
+    .header .sub-header-desc {
+        display: none;
+    }
+
+    .mobile-user-chip {
+        display: inline-flex;
+    }
+
+    .logout-form button {
+        min-height: 40px;
+        padding: 0.45rem 0.78rem;
+        font-size: 0.82rem;
+    }
+
+    .mobile-tabbar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 120;
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: saturate(180%) blur(22px);
+        -webkit-backdrop-filter: saturate(180%) blur(22px);
+        border-top: 1px solid var(--garis);
+        padding: 0.28rem max(0.35rem, env(safe-area-inset-right, 0px)) calc(0.28rem + env(safe-area-inset-bottom, 0px)) max(0.35rem, env(safe-area-inset-left, 0px));
+        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+    }
+
+    .mobile-tabbar a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2rem;
+        min-height: 50px;
+        padding: 0.25rem 0.2rem;
+        border-radius: 10px;
+        color: var(--redup);
+        text-decoration: none;
+        font-size: 0.68rem;
+        font-weight: 500;
+        letter-spacing: -0.005em;
+        transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .mobile-tabbar a .nav-svg {
+        width: 21px;
+        height: 21px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .mobile-tabbar a.active {
+        color: var(--pinus);
+        font-weight: 600;
+        background: var(--pinus-muda);
+    }
+
+    .mobile-tabbar a:active {
+        background: rgba(0, 113, 227, 0.12);
+    }
+
+    .mobile-tabbar a:focus-visible {
+        outline: none;
+        box-shadow: var(--fokus-ring);
+    }
+}
+
+@media (max-width: 420px) {
+    .mobile-user-chip .uname-sm {
+        display: none;
+    }
+
+    .mobile-user-chip {
+        padding: 0.2rem;
+    }
 }
