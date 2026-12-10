@@ -8,22 +8,16 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Konfigurasi LLM API
-LLM_BASE_URL = os.getenv("LLM_BASE_URL") or "https://9router-iaak.srv1746580.hstgr.cloud/v1"
-LLM_API_KEY = os.getenv("LLM_API_KEY") or "sk-0f575f000c66e733-md7mx7-b9655e47"
-LLM_MODEL = os.getenv("LLM_MODEL") or "FreeCoder"
+LLM_BASE_URL = os.getenv("LLM_BASE_URL") or "https://generativelanguage.googleapis.com/v1beta/openai"
+LLM_API_KEY = os.getenv("LLM_API_KEY") or ""
+LLM_MODEL = os.getenv("LLM_MODEL") or "gemini-flash-lite-latest"
 
-# Kunci cadangan di atas tertulis langsung di kode. Repositori penelitian ini
-# publik, sehingga kunci akan ikut terbit ke internet pada commit berikutnya
-# bila tidak dipindahkan ke .env lebih dahulu. Peringatan sengaja dicetak agar
-# masalah ini terlihat, bukan tersamar -- lihat BUG-02 yang serupa.
-if not os.getenv("LLM_API_KEY"):
+if not LLM_API_KEY:
     # Tanpa emoji: konsol Windows memakai cp1252 dan akan melempar
     # UnicodeEncodeError, sehingga peringatan justru menghentikan aplikasi.
     print(
-        "PERINGATAN: LLM_API_KEY tidak ditemukan di .env, sistem memakai "
-        "kunci cadangan yang tertulis di evaluator.py.\n"
-        "            Pindahkan LLM_API_KEY, LLM_BASE_URL, dan LLM_MODEL ke "
-        ".env sebelum melakukan commit berikutnya."
+        "PERINGATAN: LLM_API_KEY tidak ditemukan di .env.\n"
+        "            Atur LLM_API_KEY, LLM_BASE_URL, dan LLM_MODEL di berkas .env."
     )
 
 # Skala rubrik. SATU-SATUNYA tempat skala didefinisikan: objektivitas.py dan
@@ -143,6 +137,7 @@ INSTRUKSI PENILAIAN:
 - Nilai isi jawaban dan struktur bahasanya, bukan gaya bicara atau kefasihan.
 - Teks berasal dari transkripsi otomatis, sehingga wajar bila tanda baca kurang
   rapi atau terdapat pengulangan kata. Jangan menurunkan skor karena hal itu.
+- PENTING (Bila Terjadi Penggabungan Suara): Jika teks transkrip tampak mengandung percakapan atau tanya-jawab antara guru dan siswa (misalnya ada pertanyaan/instruksi pemandu dari guru lalu siswa merespons), FOKUSKAN penilaian HANYA pada bagian respons/jawaban siswa. Abaikan pertanyaan atau intervensi guru dalam perhitungan skor rubrik.
 - Berikan skor bilangan bulat {SKALA_MIN} sampai {SKALA_MAKS} untuk setiap indikator.
 - Sertakan alasan singkat yang merujuk pada isi jawaban siswa secara spesifik.
 - Bersikaplah konsisten: jawaban dengan mutu setara harus memperoleh skor setara.
@@ -159,13 +154,13 @@ TRANSKRIP JAWABAN SISWA:
 FORMAT KELUARAN:
 Keluarkan HANYA JSON murni (tanpa teks tambahan dan tanpa ```json markdown block) dengan skema berikut:
 {{
-  "skor_relevansi": <integer 1-4>,
+  "skor_relevansi": <integer {SKALA_MIN}-{SKALA_MAKS}>,
   "alasan_relevansi": "<string>",
-  "skor_konsep": <integer 1-4>,
+  "skor_konsep": <integer {SKALA_MIN}-{SKALA_MAKS}>,
   "alasan_konsep": "<string>",
-  "skor_kelengkapan": <integer 1-4>,
+  "skor_kelengkapan": <integer {SKALA_MIN}-{SKALA_MAKS}>,
   "alasan_kelengkapan": "<string>",
-  "skor_koherensi": <integer 1-4>,
+  "skor_koherensi": <integer {SKALA_MIN}-{SKALA_MAKS}>,
   "alasan_koherensi": "<string>",
   "umpan_balik": "<string>"
 }}"""
@@ -244,29 +239,53 @@ def panggil_llm(pesan, temperature=0.0, timeout=60):
     if not api_key:
         raise EvaluationError("LLM_API_KEY belum diatur.")
 
-    payload = {
-        "model": model_name,
-        "messages": pesan,
-        "temperature": temperature,
-        "stream": False,
-    }
+    # Urutan model yang dicoba: model pilihan, lalu cadangan jika Google mengalami 503/timeout
+    daftar_model = [model_name]
+    for cadangan in ["gemini-flash-lite-latest", "gemini-3.1-flash-lite", "gemini-3.5-flash"]:
+        if cadangan not in daftar_model:
+            daftar_model.append(cadangan)
+
     headers = {
         "Authorization": f"Bearer {api_key}",
         "x-api-key": api_key,
         "Content-Type": "application/json",
     }
-    req = urllib.request.Request(
-        f"{base_url.rstrip('/')}/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers=headers,
-        method="POST",
-    )
 
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            resp_json = json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
-        raise EvaluationError(f"Gagal menghubungi API LLM ({type(e).__name__}): {e}") from e
+    resp_json = None
+    terakhir_galat = None
+
+    for m_target in daftar_model:
+        payload = {
+            "model": m_target,
+            "messages": pesan,
+            "temperature": temperature,
+            "stream": False,
+        }
+        req = urllib.request.Request(
+            f"{base_url.rstrip('/')}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                resp_json = json.loads(resp.read().decode("utf-8"))
+            break
+        except urllib.error.HTTPError as e:
+            terakhir_galat = e
+            # Jika 503 (overload), 504, 429, atau 404, lanjut ke model cadangan berikutnya
+            if e.code in (404, 429, 500, 502, 503, 504):
+                print(f"Catatan: Model {m_target} mengembalikan HTTP {e.code}, mencoba model cadangan...")
+                continue
+            raise EvaluationError(f"Gagal menghubungi API LLM ({type(e).__name__}): {e}") from e
+        except Exception as e:
+            terakhir_galat = e
+            print(f"Catatan: Model {m_target} mengalami kendala ({e}), mencoba model cadangan...")
+            continue
+
+    if resp_json is None:
+        raise EvaluationError(f"Gagal menghubungi API LLM: {terakhir_galat}")
 
     try:
         return _lepas_pagar_kode(resp_json["choices"][0]["message"]["content"])
@@ -324,8 +343,9 @@ def format_hasil(hasil):
         skor = hasil["skor"][kunci]
         baris.append(f"| {isi['nama']} | **{skor}** | {KATEGORI_SKOR[skor]} |")
 
-    alasan = [(isi["nama"], hasil["alasan"].get(kunci))
-              for kunci, isi in RUBRIK.items() if hasil["alasan"].get(kunci)]
+    alasan_dict = hasil.get("alasan") or {}
+    alasan = [(isi["nama"], alasan_dict.get(kunci))
+              for kunci, isi in RUBRIK.items() if alasan_dict.get(kunci)]
     if alasan:
         baris += ["", "### Alasan Penilaian", ""]
         baris += [f"- **{nama}** — {teks}" for nama, teks in alasan]
@@ -333,3 +353,78 @@ def format_hasil(hasil):
     baris += ["", "### Umpan Balik untuk Siswa", ""]
     baris.append(hasil["umpan_balik"] or "_(tidak ada umpan balik)_")
     return "\n".join(baris)
+
+
+def format_hasil_multi(hasil_multi):
+    """Menyusun hasil penilaian multi-pembicara menjadi Markdown komparatif."""
+    eval_dict = (hasil_multi or {}).get("evaluasi_per_pembicara", {})
+    if not eval_dict:
+        return "### Tidak ada pembicara yang dapat dinilai."
+
+    baris = [
+        "## Hasil Penilaian Multi-Pembicara",
+        "",
+        "Sistem berhasil mengevaluasi dan membedakan skor setiap siswa secara mandiri:",
+        "",
+        "### Ringkasan Perbandingan Skor Siswa",
+        "",
+        "| Pembicara | Relevansi | Konsep | Kelengkapan | Koherensi | Skor Akhir (Skala 5) |",
+        "|---|:---:|:---:|:---:|:---:|:---:|",
+    ]
+    for spk, h in eval_dict.items():
+        if not h:
+            baris.append(f"| **{spk}** | - | - | - | - | _(Tidak ada ucapan)_ |")
+            continue
+        if h.get("_dilewati"):
+            peran_label = h.get("_peran", "Guru / Penanya")
+            baris.append(f"| **{spk}** | - | - | - | - | *({peran_label} — Tidak Dinilai)* |")
+            continue
+        skor = h["skor"]
+        baris.append(
+            f"| **{spk}** | {skor.get('relevansi', '-')} | {skor.get('konsep', '-')} | "
+            f"{skor.get('kelengkapan', '-')} | {skor.get('koherensi', '-')} | **{h['skor_akhir']} / {SKALA_MAKS}** |"
+        )
+
+    baris.append("")
+    baris.append("---")
+    baris.append("")
+
+    for spk, h in eval_dict.items():
+        if not h:
+            continue
+        if h.get("_dilewati"):
+            peran_label = h.get("_peran", "Guru / Penanya")
+            baris.append(f"### Rincian: {spk} ({peran_label})")
+            baris.append(f"> **Catatan Peran:** Pembicara ini teridentifikasi sebagai **{peran_label}**, sehingga sistem tidak menilainya dengan rubrik jawaban siswa.")
+            baris.append("")
+            baris.append("---")
+            baris.append("")
+            continue
+        kategori_akhir = KATEGORI_SKOR.get(min(5, max(1, round(h["skor_akhir"]))), "-")
+        baris.append(f"### Rincian Penilaian: {spk}")
+        baris.append(f"**Skor Akhir:** `{h['skor_akhir']} / {SKALA_MAKS}` ({kategori_akhir})")
+        baris.append("")
+        baris.append("| Indikator | Skor | Kategori |")
+        baris.append("|---|:---:|---|")
+        for kunci, isi in RUBRIK.items():
+            skor_val = h["skor"][kunci]
+            baris.append(f"| {isi['nama']} | **{skor_val}** | {KATEGORI_SKOR[skor_val]} |")
+
+        alasan_dict = h.get("alasan") or {}
+        alasan = [(isi["nama"], alasan_dict.get(kunci))
+                  for kunci, isi in RUBRIK.items() if alasan_dict.get(kunci)]
+        if alasan:
+            baris.append("")
+            baris.append(f"**Alasan Penilaian ({spk}):**")
+            for nama, teks in alasan:
+                baris.append(f"- **{nama}**: {teks}")
+
+        baris.append("")
+        baris.append(f"**Umpan Balik untuk {spk}:**")
+        baris.append(h["umpan_balik"] or "_(tidak ada umpan balik)_")
+        baris.append("")
+        baris.append("---")
+        baris.append("")
+
+    return "\n".join(baris)
+

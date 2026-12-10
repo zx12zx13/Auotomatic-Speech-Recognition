@@ -347,29 +347,198 @@ def simpan_hasil(id_user, filename, durasi, segmen, full_text, corrected_text,
 
         # 5. assessment - hanya bila evaluasi menghasilkan penilaian sah
         if hasil_evaluasi:
-            skor = hasil_evaluasi.get("skor", {})
-            conn.execute(
-                "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"
-                " skala_maks, score_relevansi, score_konsep, score_kelengkapan,"
-                " score_koherensi, feedback, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    id_audio,
-                    peta_speaker.get(pembicara_dinilai),
-                    id_user,
-                    topik,
-                    hasil_evaluasi.get("skor_akhir"),
-                    SKALA_MAKS,
-                    skor.get("relevansi"),
-                    skor.get("konsep"),
-                    skor.get("kelengkapan"),
-                    skor.get("koherensi"),
-                    hasil_evaluasi.get("umpan_balik"),
-                    _sekarang(),
-                ),
-            )
+            if isinstance(hasil_evaluasi, dict) and hasil_evaluasi.get("_multi"):
+                for spk_label, spk_eval in (hasil_evaluasi.get("evaluasi_per_pembicara") or {}).items():
+                    if not spk_eval or spk_eval.get("_dilewati"):
+                        continue
+                    skor = spk_eval.get("skor", {})
+                    conn.execute(
+                        "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"
+                        " skala_maks, score_relevansi, score_konsep, score_kelengkapan,"
+                        " score_koherensi, feedback, created_at)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            id_audio,
+                            peta_speaker.get(spk_label),
+                            id_user,
+                            topik,
+                            spk_eval.get("skor_akhir"),
+                            SKALA_MAKS,
+                            skor.get("relevansi"),
+                            skor.get("konsep"),
+                            skor.get("kelengkapan"),
+                            skor.get("koherensi"),
+                            spk_eval.get("umpan_balik"),
+                            _sekarang(),
+                        ),
+                    )
+            else:
+                skor = hasil_evaluasi.get("skor", {})
+                conn.execute(
+                    "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"
+                    " skala_maks, score_relevansi, score_konsep, score_kelengkapan,"
+                    " score_koherensi, feedback, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        id_audio,
+                        peta_speaker.get(pembicara_dinilai),
+                        id_user,
+                        topik,
+                        hasil_evaluasi.get("skor_akhir"),
+                        SKALA_MAKS,
+                        skor.get("relevansi"),
+                        skor.get("konsep"),
+                        skor.get("kelengkapan"),
+                        skor.get("koherensi"),
+                        hasil_evaluasi.get("umpan_balik"),
+                        _sekarang(),
+                    ),
+                )
 
     return id_audio
+
+
+def perbarui_hasil_evaluasi(
+    id_audio,
+    id_user,
+    segmen,
+    full_text,
+    corrected_text,
+    topik=None,
+    hasil_evaluasi=None,
+    pembicara_dinilai=None,
+    llm_text=None,
+    waktu_proses=None,
+    waktu_tahap=None,
+):
+    """Memperbarui segmen, transkrip, dan penilaian pada id_audio yang sudah ada.
+
+    Dipakai ketika guru mengevaluasi beberapa siswa secara bertahap (misalnya
+    menilai Pembicara 1 lalu menilai Pembicara 2 pada sesi rekaman yang sama)
+    atau menyunting segmen di tabel editor lalu menekan '2. Nilai dengan AI'
+    kembali. Dengan memperbarui id_audio yang sama, seluruh skor siswa pada
+    rekaman tersebut terkumpul utuh tanpa membuat duplikat baris audio.
+    """
+    segmen = segmen or []
+    tahap = waktu_tahap or {}
+    with get_conn() as conn:
+        milik = conn.execute(
+            "SELECT 1 FROM audio WHERE id_audio = ? AND id_user = ?",
+            (id_audio, id_user),
+        ).fetchone()
+        if not milik:
+            return False
+
+        conn.execute(
+            "UPDATE audio SET processing_time = ?, time_text = ?, time_evaluate = ?"
+            " WHERE id_audio = ? AND id_user = ?",
+            (waktu_proses, tahap.get("text"), tahap.get("evaluate"), id_audio, id_user),
+        )
+
+        # Perbarui daftar pembicara & segmen sesuai tabel editor terkini
+        conn.execute("DELETE FROM assessment WHERE id_audio = ?", (id_audio,))
+        conn.execute(
+            "DELETE FROM segment WHERE id_transcript IN"
+            " (SELECT id_transcript FROM transcript WHERE id_audio = ?)",
+            (id_audio,),
+        )
+        conn.execute("DELETE FROM speaker WHERE id_audio = ?", (id_audio,))
+
+        durasi_pembicara = {}
+        for s in segmen:
+            label = s.get("pembicara")
+            if not label:
+                continue
+            lama = (s.get("selesai", 0) or 0) - (s.get("mulai", 0) or 0)
+            durasi_pembicara[label] = durasi_pembicara.get(label, 0) + max(lama, 0)
+
+        peta_speaker = {}
+        for label, total in sorted(durasi_pembicara.items()):
+            cur = conn.execute(
+                "INSERT INTO speaker (id_audio, speaker_label, total_duration)"
+                " VALUES (?, ?, ?)",
+                (id_audio, label, round(total, 2)),
+            )
+            peta_speaker[label] = cur.lastrowid
+
+        row_tr = conn.execute(
+            "SELECT id_transcript FROM transcript WHERE id_audio = ?", (id_audio,)
+        ).fetchone()
+        if row_tr:
+            id_transcript = row_tr["id_transcript"]
+            conn.execute(
+                "UPDATE transcript SET full_text = ?, corrected_text = ?, llm_text = ?"
+                " WHERE id_transcript = ?",
+                (full_text, corrected_text, llm_text, id_transcript),
+            )
+        else:
+            cur = conn.execute(
+                "INSERT INTO transcript (id_audio, full_text, corrected_text, llm_text, created_at)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (id_audio, full_text, corrected_text, llm_text, _sekarang()),
+            )
+            id_transcript = cur.lastrowid
+
+        for s in segmen:
+            id_speaker = peta_speaker.get(s.get("pembicara"))
+            if id_speaker is None:
+                continue
+            conn.execute(
+                "INSERT INTO segment (id_speaker, id_transcript, start_time, end_time, text)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (id_speaker, id_transcript, s.get("mulai"), s.get("selesai"), s.get("teks")),
+            )
+
+        if hasil_evaluasi:
+            if isinstance(hasil_evaluasi, dict) and hasil_evaluasi.get("_multi"):
+                for spk_label, spk_eval in (hasil_evaluasi.get("evaluasi_per_pembicara") or {}).items():
+                    if not spk_eval or spk_eval.get("_dilewati"):
+                        continue
+                    skor = spk_eval.get("skor", {})
+                    conn.execute(
+                        "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"
+                        " skala_maks, score_relevansi, score_konsep, score_kelengkapan,"
+                        " score_koherensi, feedback, created_at)"
+                        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            id_audio,
+                            peta_speaker.get(spk_label),
+                            id_user,
+                            topik,
+                            spk_eval.get("skor_akhir"),
+                            SKALA_MAKS,
+                            skor.get("relevansi"),
+                            skor.get("konsep"),
+                            skor.get("kelengkapan"),
+                            skor.get("koherensi"),
+                            spk_eval.get("umpan_balik"),
+                            _sekarang(),
+                        ),
+                    )
+            else:
+                skor = hasil_evaluasi.get("skor", {})
+                conn.execute(
+                    "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"
+                    " skala_maks, score_relevansi, score_konsep, score_kelengkapan,"
+                    " score_koherensi, feedback, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        id_audio,
+                        peta_speaker.get(pembicara_dinilai),
+                        id_user,
+                        topik,
+                        hasil_evaluasi.get("skor_akhir"),
+                        SKALA_MAKS,
+                        skor.get("relevansi"),
+                        skor.get("konsep"),
+                        skor.get("kelengkapan"),
+                        skor.get("koherensi"),
+                        hasil_evaluasi.get("umpan_balik"),
+                        _sekarang(),
+                    ),
+                )
+
+    return True
 
 
 # ==============================
@@ -416,19 +585,45 @@ def statistik_user(id_user):
 def ambil_histori(id_user):
     """Mengambil daftar proses milik satu guru, terbaru lebih dahulu."""
     with get_conn() as conn:
-        return conn.execute(
+        baris_audio = conn.execute(
             """
             SELECT a.id_audio, a.filename, a.duration, a.processing_time,
                    a.filepath, a.uploaded_at, a.status,
                    s.score, COALESCE(s.skala_maks, 4) AS skala_maks,
                    s.created_at AS waktu_nilai
             FROM audio a
-            LEFT JOIN assessment s ON s.id_audio = a.id_audio
+            LEFT JOIN (
+                SELECT id_audio, score, skala_maks, created_at
+                FROM assessment
+                GROUP BY id_audio
+            ) s ON s.id_audio = a.id_audio
             WHERE a.id_user = ?
             ORDER BY a.uploaded_at DESC, a.id_audio DESC
             """,
             (id_user,),
         ).fetchall()
+        baris_nilai = conn.execute(
+            """
+            SELECT s.id_audio, s.score, COALESCE(s.skala_maks, 4) AS skala_maks,
+                   sp.speaker_label
+            FROM assessment s
+            LEFT JOIN speaker sp ON sp.id_speaker = s.id_speaker
+            WHERE s.id_user = ?
+            ORDER BY s.id_assessment ASC
+            """,
+            (id_user,),
+        ).fetchall()
+
+    nilai_per_audio = {}
+    for n in baris_nilai:
+        nilai_per_audio.setdefault(n["id_audio"], []).append(dict(n))
+
+    hasil = []
+    for r in baris_audio:
+        d = dict(r)
+        d["daftar_skor"] = nilai_per_audio.get(r["id_audio"], [])
+        hasil.append(d)
+    return hasil
 
 
 def ambil_penilaian(id_user):
@@ -436,18 +631,50 @@ def ambil_penilaian(id_user):
     with get_conn() as conn:
         return conn.execute(
             """
-            SELECT s.id_assessment, s.topik, s.score,
+            SELECT s.id_assessment, s.id_audio, s.topik, s.score,
                    COALESCE(s.skala_maks, 4) AS skala_maks, s.score_relevansi,
                    s.score_konsep, s.score_kelengkapan, s.score_koherensi,
-                   s.feedback, s.created_at, a.filename, sp.speaker_label
+                   s.feedback, s.created_at, a.filename, sp.speaker_label, sp.role
             FROM assessment s
             JOIN audio a ON a.id_audio = s.id_audio
             LEFT JOIN speaker sp ON sp.id_speaker = s.id_speaker
             WHERE s.id_user = ?
-            ORDER BY s.created_at DESC, s.id_assessment DESC
+            ORDER BY s.created_at DESC, s.id_audio DESC, sp.speaker_label ASC, s.id_assessment ASC
             """,
             (id_user,),
         ).fetchall()
+
+
+def ambil_penilaian_per_audio(id_user):
+    """Mengelompokkan hasil penilaian per berkas audio (id_audio) seperti di halaman Histori.
+
+    Setiap elemen berisi:
+      - id_audio, filename, topik, created_at (waktu penilaian terbaru pada audio tersebut)
+      - daftar_nilai: list seluruh pembicara yang dinilai pada audio tersebut
+        (diurutkan berdasarkan speaker_label agar Pembicara 2 tampil sebelum Pembicara 3).
+    """
+    baris = ambil_penilaian(id_user)
+    grup_map = {}
+    urutan_audio = []
+    for r in baris:
+        d = dict(r)
+        aid = d["id_audio"]
+        if aid not in grup_map:
+            grup_map[aid] = {
+                "id_audio": aid,
+                "filename": d["filename"],
+                "topik": d["topik"],
+                "created_at": d["created_at"],
+                "daftar_nilai": [],
+            }
+            urutan_audio.append(aid)
+        grup_map[aid]["daftar_nilai"].append(d)
+
+    for aid in urutan_audio:
+        grup_map[aid]["daftar_nilai"].sort(
+            key=lambda x: (x.get("speaker_label") or "", x.get("id_assessment") or 0)
+        )
+    return [grup_map[aid] for aid in urutan_audio]
 
 
 def ambil_detail_audio(id_audio, id_user):
@@ -468,17 +695,28 @@ def ambil_detail_audio(id_audio, id_user):
         ).fetchone()
         segmen = conn.execute(
             """
-            SELECT sg.start_time, sg.end_time, sg.text, sp.speaker_label, sp.role
+            SELECT sg.id_segment, sg.id_speaker, sg.start_time, sg.end_time,
+                   sg.text, sp.speaker_label, sp.role
             FROM segment sg
             JOIN speaker sp ON sp.id_speaker = sg.id_speaker
             WHERE sp.id_audio = ?
-            ORDER BY sg.start_time
+            ORDER BY sg.start_time, sg.id_segment
             """,
             (id_audio,),
         ).fetchall()
         penilaian = conn.execute(
-            "SELECT * FROM assessment WHERE id_audio = ?", (id_audio,)
+            "SELECT * FROM assessment WHERE id_audio = ? ORDER BY id_assessment", (id_audio,)
         ).fetchone()
+        daftar_penilaian = conn.execute(
+            """
+            SELECT a.*, sp.speaker_label, sp.role
+            FROM assessment a
+            LEFT JOIN speaker sp ON sp.id_speaker = a.id_speaker
+            WHERE a.id_audio = ?
+            ORDER BY a.id_assessment
+            """,
+            (id_audio,),
+        ).fetchall()
         pembicara = conn.execute(
             "SELECT id_speaker, speaker_label, role, total_duration FROM speaker"
             " WHERE id_audio = ? ORDER BY speaker_label",
@@ -493,17 +731,22 @@ def ambil_detail_audio(id_audio, id_user):
         dinilai = next(
             (p for p in pembicara if p["id_speaker"] == penilaian["id_speaker"]), None
         )
+    id_speaker_dinilai = [
+        p["id_speaker"] for p in daftar_penilaian if p["id_speaker"] is not None
+    ]
 
     return {
         "audio": audio,
         "transkrip": transkrip,
         "segmen": segmen,
         "penilaian": penilaian,
+        "daftar_penilaian": daftar_penilaian,
         "pembicara": pembicara,
         # Pembicara yang skornya tercatat. None berarti penilaian menggabung
         # SELURUH pembicara -- termasuk ucapan guru -- yang membuat skor
         # siswa terangkat oleh kalimat yang bukan miliknya.
         "dinilai": dinilai,
+        "id_speaker_dinilai": id_speaker_dinilai,
     }
 
 
@@ -598,6 +841,276 @@ def perbarui_peran(id_audio, id_user, peran):
     return jumlah
 
 
+def perbarui_segmen_histori(id_audio, id_user, perubahan_segmen):
+    """Memperbarui pembicara (dan teks ucapan) per baris segmen pada histori.
+
+    Dipakai ketika hasil diarisasi Pyannote keliru mengelompokkan sebagian
+    kalimat ke pembicara yang salah (misal kalimat Siswa masuk ke Pembicara 1
+    yang merupakan Guru, atau dua orang digabung menjadi satu pembicara).
+
+    Argumen:
+        perubahan_segmen: dict {id_segment: {"speaker_label": str, "text": str}}
+            `speaker_label` dapat berupa label pembicara yang sudah ada pada
+            rekaman ini maupun label baru (mis. "Pembicara 3") bila guru
+            memisahkan pembicara yang tergabung.
+
+    Selain memperbarui `segment.id_speaker` dan `segment.text`, fungsi ini juga
+    menghitung ulang `total_duration` pada tabel `speaker` dan menghapus baris
+    pembicara yang tidak lagi memiliki segmen maupun penilaian.
+
+    Mengembalikan jumlah segmen yang diperbarui, atau False bila proses tidak
+    ditemukan / bukan milik pengguna ini.
+    """
+    with get_conn() as conn:
+        milik = conn.execute(
+            "SELECT 1 FROM audio WHERE id_audio = ? AND id_user = ?",
+            (id_audio, id_user),
+        ).fetchone()
+        if not milik:
+            return False
+
+        # Ambil daftar pembicara yang sudah ada pada rekaman ini
+        baris_spk = conn.execute(
+            "SELECT id_speaker, speaker_label FROM speaker WHERE id_audio = ?",
+            (id_audio,),
+        ).fetchall()
+        peta_label = {r["speaker_label"]: r["id_speaker"] for r in baris_spk}
+
+        # Ambil seluruh segmen milik id_audio ini untuk validasi kepemilikan
+        baris_seg = conn.execute(
+            """
+            SELECT sg.id_segment, sg.id_speaker, sg.start_time, sg.end_time, sg.text, sp.speaker_label
+            FROM segment sg
+            JOIN speaker sp ON sp.id_speaker = sg.id_speaker
+            WHERE sp.id_audio = ?
+            """,
+            (id_audio,),
+        ).fetchall()
+        seg_milik = {r["id_segment"]: r for r in baris_seg}
+
+        diubah = 0
+        for id_seg, data in (perubahan_segmen or {}).items():
+            if id_seg not in seg_milik:
+                continue
+            seg_lama = seg_milik[id_seg]
+            label_baru = (data.get("speaker_label") or seg_lama["speaker_label"] or "").strip()
+            if not label_baru:
+                label_baru = seg_lama["speaker_label"]
+
+            teks_baru = data.get("text")
+            if teks_baru is None:
+                teks_baru = seg_lama["text"]
+            else:
+                teks_baru = teks_baru.strip() or seg_lama["text"]
+
+            mulai_baru = seg_lama["start_time"]
+            if "start_time" in data and data["start_time"] is not None:
+                try:
+                    mulai_baru = round(max(0.0, float(data["start_time"])), 2)
+                except (ValueError, TypeError):
+                    pass
+
+            selesai_baru = seg_lama["end_time"]
+            if "end_time" in data and data["end_time"] is not None:
+                try:
+                    selesai_baru = round(max(float(mulai_baru or 0.0), float(data["end_time"])), 2)
+                except (ValueError, TypeError):
+                    pass
+
+            if label_baru not in peta_label:
+                cur = conn.execute(
+                    "INSERT INTO speaker (id_audio, speaker_label, total_duration)"
+                    " VALUES (?, ?, 0)",
+                    (id_audio, label_baru),
+                )
+                peta_label[label_baru] = cur.lastrowid
+
+            id_spk_baru = peta_label[label_baru]
+            cur = conn.execute(
+                "UPDATE segment SET id_speaker = ?, start_time = ?, end_time = ?, text = ?"
+                " WHERE id_segment = ?",
+                (id_spk_baru, mulai_baru, selesai_baru, teks_baru, id_seg),
+            )
+            diubah += cur.rowcount
+
+        # Hitung ulang total_duration setiap pembicara pada rekaman ini
+        durasi_rows = conn.execute(
+            """
+            SELECT id_speaker,
+                   COALESCE(SUM(MAX(COALESCE(end_time, 0) - COALESCE(start_time, 0), 0)), 0) AS total
+            FROM segment
+            WHERE id_transcript IN (SELECT id_transcript FROM transcript WHERE id_audio = ?)
+            GROUP BY id_speaker
+            """,
+            (id_audio,),
+        ).fetchall()
+        peta_durasi = {r["id_speaker"]: round(float(r["total"] or 0.0), 2) for r in durasi_rows}
+
+        semua_spk = conn.execute(
+            "SELECT id_speaker FROM speaker WHERE id_audio = ?", (id_audio,)
+        ).fetchall()
+        for r in semua_spk:
+            sid = r["id_speaker"]
+            conn.execute(
+                "UPDATE speaker SET total_duration = ? WHERE id_speaker = ?",
+                (peta_durasi.get(sid, 0.0), sid),
+            )
+
+        # Bersihkan pembicara yatim (0 segmen dan tidak dirujuk di assessment)
+        conn.execute(
+            """
+            DELETE FROM speaker
+            WHERE id_audio = ?
+              AND id_speaker NOT IN (
+                  SELECT DISTINCT sg.id_speaker
+                  FROM segment sg
+                  JOIN transcript tr ON tr.id_transcript = sg.id_transcript
+                  WHERE tr.id_audio = ?
+              )
+              AND id_speaker NOT IN (
+                  SELECT DISTINCT id_speaker
+                  FROM assessment
+                  WHERE id_audio = ? AND id_speaker IS NOT NULL
+              )
+            """,
+            (id_audio, id_audio, id_audio),
+        )
+
+    return diubah
+
+
+def simpan_daftar_segmen_histori(id_audio, id_user, daftar_segmen):
+    """Menyimpan daftar lengkap segmen hasil suntingan histori (ubah waktu, split, tambah, hapus).
+
+    Berbeda dari `perbarui_segmen_histori` yang hanya memperbarui baris lama,
+    fungsi ini mendukung penambahan segmen baru (mis. hasil Split atau tombol
+    Tambah Segmen), pengubahan rentang waktu mulai/selesai, serta penghapusan
+    segmen, sambil tetap mempertahankan `id_speaker` dan `role` pembicara yang
+    sudah ada agar relasi penilaian (`assessment.id_speaker`) tidak rusak.
+
+    Mengembalikan jumlah segmen tersimpan, atau False bila proses tidak ditemukan
+    / bukan milik pengguna ini.
+    """
+    with get_conn() as conn:
+        milik = conn.execute(
+            "SELECT 1 FROM audio WHERE id_audio = ? AND id_user = ?",
+            (id_audio, id_user),
+        ).fetchone()
+        if not milik:
+            return False
+
+        row_tr = conn.execute(
+            "SELECT id_transcript FROM transcript WHERE id_audio = ?",
+            (id_audio,),
+        ).fetchone()
+        if not row_tr:
+            cur = conn.execute(
+                "INSERT INTO transcript (id_audio, full_text, corrected_text, created_at)"
+                " VALUES (?, '', '', ?)",
+                (id_audio, _sekarang()),
+            )
+            id_transcript = cur.lastrowid
+        else:
+            id_transcript = row_tr["id_transcript"]
+
+        baris_spk = conn.execute(
+            "SELECT id_speaker, speaker_label FROM speaker WHERE id_audio = ?",
+            (id_audio,),
+        ).fetchall()
+        peta_label = {r["speaker_label"]: r["id_speaker"] for r in baris_spk}
+
+        segmen_valid = []
+        for item in (daftar_segmen or []):
+            if not isinstance(item, dict):
+                continue
+            label = str(
+                item.get("speaker_label") or item.get("pembicara") or "Pembicara 1"
+            ).strip() or "Pembicara 1"
+            teks = str(item.get("text") if "text" in item else item.get("teks", "")).strip()
+            try:
+                mulai = round(max(0.0, float(item.get("start_time", item.get("mulai", 0.0)))), 2)
+            except (ValueError, TypeError):
+                mulai = 0.0
+            try:
+                selesai = round(max(mulai, float(item.get("end_time", item.get("selesai", mulai)))), 2)
+            except (ValueError, TypeError):
+                selesai = mulai
+            # Baris kosong tanpa teks maupun durasi diabaikan
+            if not teks and selesai <= mulai:
+                continue
+            segmen_valid.append({
+                "speaker_label": label,
+                "start_time": mulai,
+                "end_time": selesai,
+                "text": teks,
+            })
+
+        segmen_valid.sort(key=lambda s: (s["start_time"], s["end_time"]))
+
+        # Ganti seluruh segmen milik transkrip ini dalam satu transaksi
+        conn.execute("DELETE FROM segment WHERE id_transcript = ?", (id_transcript,))
+
+        for s in segmen_valid:
+            label = s["speaker_label"]
+            if label not in peta_label:
+                cur = conn.execute(
+                    "INSERT INTO speaker (id_audio, speaker_label, total_duration)"
+                    " VALUES (?, ?, 0)",
+                    (id_audio, label),
+                )
+                peta_label[label] = cur.lastrowid
+            conn.execute(
+                "INSERT INTO segment (id_speaker, id_transcript, start_time, end_time, text)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (peta_label[label], id_transcript, s["start_time"], s["end_time"], s["text"]),
+            )
+
+        # Hitung ulang total_duration setiap pembicara pada rekaman ini
+        durasi_rows = conn.execute(
+            """
+            SELECT id_speaker,
+                   COALESCE(SUM(MAX(COALESCE(end_time, 0) - COALESCE(start_time, 0), 0)), 0) AS total
+            FROM segment
+            WHERE id_transcript IN (SELECT id_transcript FROM transcript WHERE id_audio = ?)
+            GROUP BY id_speaker
+            """,
+            (id_audio,),
+        ).fetchall()
+        peta_durasi = {r["id_speaker"]: round(float(r["total"] or 0.0), 2) for r in durasi_rows}
+
+        semua_spk = conn.execute(
+            "SELECT id_speaker FROM speaker WHERE id_audio = ?", (id_audio,)
+        ).fetchall()
+        for r in semua_spk:
+            sid = r["id_speaker"]
+            conn.execute(
+                "UPDATE speaker SET total_duration = ? WHERE id_speaker = ?",
+                (peta_durasi.get(sid, 0.0), sid),
+            )
+
+        # Bersihkan pembicara yatim (0 segmen dan tidak dirujuk di assessment)
+        conn.execute(
+            """
+            DELETE FROM speaker
+            WHERE id_audio = ?
+              AND id_speaker NOT IN (
+                  SELECT DISTINCT sg.id_speaker
+                  FROM segment sg
+                  JOIN transcript tr ON tr.id_transcript = sg.id_transcript
+                  WHERE tr.id_audio = ?
+              )
+              AND id_speaker NOT IN (
+                  SELECT DISTINCT id_speaker
+                  FROM assessment
+                  WHERE id_audio = ? AND id_speaker IS NOT NULL
+              )
+            """,
+            (id_audio, id_audio, id_audio),
+        )
+
+    return len(segmen_valid)
+
+
 def teks_pembicara_tersimpan(id_audio, id_user, id_speaker):
     """Mengambil segmen satu pembicara dari basis data, terurut menurut waktu.
 
@@ -637,15 +1150,17 @@ def teks_pembicara_tersimpan(id_audio, id_user, id_speaker):
 
 
 def ganti_penilaian(id_audio, id_user, id_speaker, topik, hasil_evaluasi):
-    """Mengganti penilaian sebuah proses dengan hasil penilaian ulang.
+    """Mengganti atau memperbarui penilaian pembicara pada sebuah proses.
 
-    Dipakai ketika ternyata sistem menilai pembicara yang keliru. Baris lama
-    DIGANTI, bukan ditambah: satu proses hanya boleh punya satu skor berlaku,
-    dan dua baris penilaian pada audio yang sama akan membuat ekspor data
-    penelitian menghitung rekaman itu dua kali.
-
-    `id_speaker` selalu tercatat, sehingga siapa yang dinilai tidak pernah
-    lagi menjadi tebakan.
+    - Bila `hasil_evaluasi` adalah dict multi-pembicara (`{"_multi": True, "evaluasi_per_pembicara": {id_spk: hasil}}`),
+      seluruh penilaian lama pada audio ini diganti dengan penilaian seluruh siswa tersebut.
+    - Bila menilai ulang 1 pembicara (`id_speaker`) pada rekaman yang memiliki >2 pembicara
+      (misal 1 Guru + 2 Siswa) atau terdapat lebih dari 1 pembicara berperan 'Siswa',
+      hanya penilaian milik `id_speaker` tersebut (serta penilaian gabungan `id_speaker IS NULL`
+      atau milik pembicara berperan 'Guru') yang dihapus, sehingga nilai siswa lain pada
+      rekaman yang sama TIDAK ikut terhapus.
+    - Bila rekaman hanya memiliki <=2 pembicara (1 Guru + 1 Siswa) dan bukan multi-siswa,
+      baris penilaian lama diganti sepenuhnya agar tidak menyisakan skor milik pembicara yang salah (Guru).
 
     Mengembalikan True bila berhasil, False bila proses tidak ditemukan atau
     bukan milik pengguna ini.
@@ -658,7 +1173,62 @@ def ganti_penilaian(id_audio, id_user, id_speaker, topik, hasil_evaluasi):
         if not milik:
             return False
 
-        conn.execute("DELETE FROM assessment WHERE id_audio = ?", (id_audio,))
+        if isinstance(hasil_evaluasi, dict) and hasil_evaluasi.get("_multi"):
+            conn.execute("DELETE FROM assessment WHERE id_audio = ?", (id_audio,))
+            for spk_id, spk_eval in (hasil_evaluasi.get("evaluasi_per_id_speaker") or {}).items():
+                if not spk_eval or spk_eval.get("_dilewati"):
+                    continue
+                skor = spk_eval.get("skor", {})
+                conn.execute(
+                    "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"
+                    " skala_maks, score_relevansi, score_konsep, score_kelengkapan,"
+                    " score_koherensi, feedback, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        id_audio,
+                        spk_id,
+                        id_user,
+                        topik,
+                        spk_eval.get("skor_akhir"),
+                        SKALA_MAKS,
+                        skor.get("relevansi"),
+                        skor.get("konsep"),
+                        skor.get("kelengkapan"),
+                        skor.get("koherensi"),
+                        spk_eval.get("umpan_balik"),
+                        _sekarang(),
+                    ),
+                )
+            return True
+
+        pembicara_rows = conn.execute(
+            "SELECT id_speaker, role FROM speaker WHERE id_audio = ?", (id_audio,)
+        ).fetchall()
+        jumlah_pembicara = len(pembicara_rows)
+        jumlah_siswa_berlabel = sum(1 for r in pembicara_rows if r["role"] == PERAN_SISWA)
+
+        if jumlah_pembicara > 2 or jumlah_siswa_berlabel > 1:
+            # Pertahankan skor siswa lain pada rekaman multi-siswa; hapus hanya
+            # skor lama milik pembicara yang sedang dinilai ulang, skor gabungan
+            # tanpa pembicara (NULL), serta skor yang tercatat pada pembicara berperan Guru.
+            conn.execute(
+                """
+                DELETE FROM assessment
+                WHERE id_audio = ?
+                  AND (
+                      id_speaker = ?
+                      OR id_speaker IS NULL
+                      OR id_speaker IN (
+                          SELECT id_speaker FROM speaker
+                          WHERE id_audio = ? AND role = ?
+                      )
+                  )
+                """,
+                (id_audio, id_speaker, id_audio, PERAN_GURU),
+            )
+        else:
+            conn.execute("DELETE FROM assessment WHERE id_audio = ?", (id_audio,))
+
         skor = (hasil_evaluasi or {}).get("skor", {})
         conn.execute(
             "INSERT INTO assessment (id_audio, id_speaker, id_user, topik, score,"

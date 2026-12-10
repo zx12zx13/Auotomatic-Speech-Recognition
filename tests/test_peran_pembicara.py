@@ -218,6 +218,52 @@ class UjiNilaiUlang(unittest.TestCase):
         self.assertAlmostEqual(
             db.ambil_detail_audio(id_audio, id_pemilik)["penilaian"]["score"], 3.5)
 
+    def test_nilai_ulang_rekaman_dua_siswa_tidak_menghapus_siswa_lain(self):
+        """Pada rekaman multi-siswa (1 Guru + 2 Siswa), nilai ulang 1 siswa tidak boleh menghapus nilai siswa lainnya."""
+        c, id_user = util_uji.klien_login()
+        segmen_3 = [
+            {"mulai": 0.0, "selesai": 4.0, "pembicara": "Pembicara 1", "teks": "Apa perbedaan sistem operasi dan aplikasi?", "peran_deteksi": "PENANYA"},
+            {"mulai": 4.5, "selesai": 12.0, "pembicara": "Pembicara 2", "teks": "Sistem operasi mengelola perangkat keras komputer.", "peran_deteksi": "PENJAWAB"},
+            {"mulai": 12.5, "selesai": 20.0, "pembicara": "Pembicara 3", "teks": "Aplikasi berjalan di atas sistem operasi untuk tugas pengguna.", "peran_deteksi": "PENJAWAB"},
+        ]
+        hasil_multi_awal = {
+            "_multi": True,
+            "evaluasi_per_pembicara": {
+                "Pembicara 2": {"skor": {"relevansi": 4, "konsep": 4, "kelengkapan": 4, "koherensi": 4}, "skor_akhir": 4.0, "umpan_balik": "Bagus P2"},
+                "Pembicara 3": {"skor": {"relevansi": 5, "konsep": 4, "kelengkapan": 4, "koherensi": 4}, "skor_akhir": 4.25, "umpan_balik": "Bagus P3"},
+            },
+        }
+        id_audio = db.simpan_hasil(
+            id_user=id_user,
+            filename="audio_3_siswa.wav",
+            durasi=20.0,
+            segmen=segmen_3,
+            full_text="...",
+            corrected_text="...",
+            topik="perbedaan sistem operasi dan aplikasi",
+            hasil_evaluasi=hasil_multi_awal,
+            pembicara_dinilai=None,
+        )
+        id_p2 = _id_speaker(id_audio, id_user, "Pembicara 2")
+        with mock.patch("main.evaluate_response", return_value=self.HASIL_BARU):
+            r = c.post(f"/histori-content/{id_audio}/nilai-ulang",
+                       data={"id_speaker": id_p2}, follow_redirects=False)
+        self.assertEqual(r.status_code, 303)
+
+        daftar_nilai = [p for p in db.ambil_penilaian(id_user) if p["id_audio"] == id_audio]
+        self.assertEqual(len(daftar_nilai), 2)
+        skor_per_label = {p["speaker_label"]: p["score"] for p in daftar_nilai}
+        self.assertAlmostEqual(skor_per_label["Pembicara 2"], 1.75)
+        self.assertAlmostEqual(skor_per_label["Pembicara 3"], 4.25)
+
+        # Dan bila memilih id_speaker=0 (Semua Siswa Terpisah), keduanya dinilai ulang
+        with mock.patch("main.evaluate_response", return_value=self.HASIL_BARU):
+            r0 = c.post(f"/histori-content/{id_audio}/nilai-ulang",
+                        data={"id_speaker": 0}, follow_redirects=False)
+        self.assertEqual(r0.status_code, 303)
+        daftar_nilai_0 = [p for p in db.ambil_penilaian(id_user) if p["id_audio"] == id_audio]
+        self.assertEqual(len(daftar_nilai_0), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

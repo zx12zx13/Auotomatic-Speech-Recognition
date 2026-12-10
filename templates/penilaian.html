@@ -1,56 +1,125 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Penilaian</title>
+    <title>Penilaian &mdash; SPEKTRA</title>
     <style>
-        {% include "_tokens.css" %}
-        {% include "_konten.css" %}
+        {
+            % include "_tokens.css" %
+        }
+
+            {
+            % include "_konten.css" %
+        }
     </style>
 </head>
+
 <body>
     <div class="container">
-        <h1>Riwayat Penilaian</h1>
-        <p class="subjudul">
-            Skor 1&ndash;4 per indikator rubrik: 1 = Kurang, 2 = Cukup, 3 = Baik, 4 = Sangat Baik.
-        </p>
+        <div class="header-halaman">
+            <div>
+                <h1>Riwayat Penilaian</h1>
+                <p class="subjudul">
+                    Rekapitulasi skor indikator rubrik akademik dan umpan balik evaluasi respons lisan siswa.
+                </p>
+            </div>
+            <div class="legenda-rubrik" aria-label="Skala indikator rubrik 1 sampai 5">
+                <span class="legenda-item"><span class="legenda-angka">1</span> Sangat Kurang</span>
+                <span class="legenda-item"><span class="legenda-angka">2</span> Kurang</span>
+                <span class="legenda-item"><span class="legenda-angka">3</span> Cukup</span>
+                <span class="legenda-item"><span class="legenda-angka">4</span> Baik</span>
+                <span class="legenda-item"><span class="legenda-angka">5</span> Sangat Baik</span>
+            </div>
+        </div>
 
-        {% if penilaian %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Waktu</th>
-                    <th>Berkas Audio</th>
-                    <th>Topik / Pertanyaan</th>
-                    <th>Skor per Indikator</th>
-                    <th>Skor Akhir</th>
-                    <th>Umpan Balik</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for p in penilaian %}
-                <tr>
-                    <td style="white-space:nowrap">{{ p["created_at"] | ganti_t }}</td>
-                    <td>
-                        {{ p["filename"] }}
-                        {% if p["speaker_label"] %}
-                        <br><span class="skor-kosong">{{ p["speaker_label"] }}</span>
+        {% if grup_penilaian %}
+        <div class="tabel-wrap">
+            <table class="tabel-penilaian" aria-label="Daftar riwayat penilaian respons lisan">
+                <thead>
+                    <tr>
+                        <th scope="col">Waktu</th>
+                        <th scope="col">Berkas Audio &amp; Pembicara</th>
+                        <th scope="col">Topik / Pertanyaan</th>
+                        <th scope="col">Skor per Indikator</th>
+                        <th scope="col">Skor Akhir</th>
+                        <th scope="col">Umpan Balik</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in grup_penilaian %}
+                    {% set grup_pertama = loop.first %}
+                    {% set jml = g["daftar_nilai"] | length %}
+                    {% for p in g["daftar_nilai"] %}
+                    <tr{% if loop.first and not grup_pertama %} class="grup-baru" {% endif %}>
+                        {% if loop.first %}
+                        <td rowspan="{{ jml }}" class="waktu-sel">
+                            {{ g["created_at"] | ganti_t }}
+                        </td>
+                        <td rowspan="{{ jml }}">
+                            <a class="berkas-judul" href="/histori-content/{{ g['id_audio'] }}"
+                                title="Buka detail histori &amp; transkrip">
+                                {{ g["filename"] }}
+                            </a>
+                            {% if jml > 1 %}
+                            <div class="daftar-skor-ringkas">
+                                {% for ds in g["daftar_nilai"] %}
+                                <div class="skor-ringkas-baris">
+                                    <span class="badge badge-pembicara">{{ ds["speaker_label"] or "Pembicara" }}</span>
+                                    <span class="skor skor-ringkas-nilai">{{ "%.2f" | format(ds["score"]) }} / {{
+                                        ds["skala_maks"] }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% elif p["speaker_label"] %}
+                            <div class="pembicara-tunggal">
+                                <span class="badge badge-pembicara">{{ p["speaker_label"] }}{% if p["role"] %} &middot;
+                                    {{ p["role"] }}{% endif %}</span>
+                            </div>
+                            {% endif %}
+                        </td>
+                        <td rowspan="{{ jml }}" class="topik-sel">
+                            {{ g["topik"] or "-" }}
+                        </td>
                         {% endif %}
-                    </td>
-                    <td>{{ p["topik"] or "-" }}</td>
-                    <td class="indikator">
-                        <span>Relevansi: <strong>{{ p["score_relevansi"] }}</strong></span><br>
-                        <span>Konsep: <strong>{{ p["score_konsep"] }}</strong></span><br>
-                        <span>Kelengkapan: <strong>{{ p["score_kelengkapan"] }}</strong></span><br>
-                        <span>Koherensi: <strong>{{ p["score_koherensi"] }}</strong></span>
-                    </td>
-                    <td><span class="skor">{{ "%.2f" | format(p["score"]) }} / {{ p["skala_maks"] }}</span></td>
-                    <td class="umpan-balik">{{ p["feedback"] or "-" }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                        <td>
+                            {% if jml > 1 and p["speaker_label"] %}
+                            <div class="pembicara-baris-header">
+                                <span class="badge badge-pembicara">{{ p["speaker_label"] }}{% if p["role"] %} &middot;
+                                    {{ p["role"] }}{% endif %}</span>
+                            </div>
+                            {% endif %}
+                            <div class="indikator-grid">
+                                <div class="indikator-chip"><span>Relevansi</span><strong>{{ p["score_relevansi"]
+                                        }}</strong></div>
+                                <div class="indikator-chip"><span>Konsep</span><strong>{{ p["score_konsep"] }}</strong>
+                                </div>
+                                <div class="indikator-chip"><span>Kelengkapan</span><strong>{{ p["score_kelengkapan"]
+                                        }}</strong></div>
+                                <div class="indikator-chip"><span>Koherensi</span><strong>{{ p["score_koherensi"]
+                                        }}</strong></div>
+                            </div>
+                        </td>
+                        <td class="sel-skor-akhir">
+                            {% if jml > 1 and p["speaker_label"] %}
+                            <div class="pembicara-sublabel">{{ p["speaker_label"] }}</div>
+                            {% endif %}
+                            <span class="skor-pill">{{ "%.2f" | format(p["score"]) }} <small>/ {{ p["skala_maks"]
+                                    }}</small></span>
+                        </td>
+                        <td class="umpan-balik">
+                            {% if jml > 1 and p["speaker_label"] %}
+                            <div class="umpan-balik-pembicara">{{ p["speaker_label"] }}:</div>
+                            {% endif %}
+                            {{ p["feedback"] or "-" }}
+                        </td>
+                        </tr>
+                        {% endfor %}
+                        {% endfor %}
+                </tbody>
+            </table>
+        </div>
         {% else %}
         <div class="kosong">
             <strong>Belum ada penilaian.</strong>
@@ -60,4 +129,5 @@
         {% endif %}
     </div>
 </body>
+
 </html>

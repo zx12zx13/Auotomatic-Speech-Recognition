@@ -2,6 +2,7 @@
 
 # Core numeric
 numpy==1.26.4
+pandas>=2.0.0
 numba>=0.59
 
 # PyTorch (CPU – stabil untuk Python 3.10)

@@ -2,10 +2,7 @@
    Gaya Bersama Halaman Masuk & Daftar (Login/Register) - Apple HIG
    ============================================================ */
 body {
-    background:
-        radial-gradient(1000px 500px at 80% -10%, rgba(0, 113, 227, 0.07), transparent 60%),
-        radial-gradient(800px 480px at -10% 110%, rgba(52, 199, 89, 0.06), transparent 55%),
-        var(--kertas);
+    background: var(--kertas);
     min-height: 100vh;
     display: flex;
     justify-content: center;
@@ -17,73 +14,133 @@ body {
     background: var(--kartu);
     width: 100%;
     max-width: 400px;
-    padding: 2.6rem 2.4rem 2.2rem;
+    padding: 2.4rem 2.25rem 2.1rem;
     border: 1px solid var(--garis);
     border-radius: var(--radius-lg);
     box-shadow: var(--bayang-besar);
-    animation: muncul 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes muncul {
-    from { opacity: 0; transform: translateY(12px) scale(0.98); }
-    to   { opacity: 1; transform: none; }
+    animation: muncul 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Gelombang suara beranimasi minimalis */
-.gelombang { height: 26px; margin-bottom: 1.2rem; }
+@keyframes muncul {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Identitas Aplikasi (App Icon Squircle + Wordmark SPEKTRA) */
+.brand-identitas {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-bottom: 1.35rem;
+}
+
+.brand-ikon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: var(--pinus-muda);
+    border: 1px solid rgba(0, 113, 227, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.brand-nama {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 0.92rem;
+    letter-spacing: 0.04em;
+    color: var(--pinus-tua);
+}
+
+/* Gelombang suara di dalam squircle */
+.gelombang {
+    height: 18px;
+    margin: 0;
+}
+
 .gelombang i {
-    height: calc(26px * var(--t, 0.5));
-    animation: denyut 1.6s ease-in-out infinite alternate;
+    height: calc(18px * var(--t, 0.5));
+    animation: denyut 1.8s ease-in-out infinite alternate;
     animation-delay: var(--d, 0s);
 }
+
 @keyframes denyut {
-    from { transform: scaleY(0.55); }
-    to   { transform: scaleY(1); }
+    from {
+        transform: scaleY(0.65);
+    }
+
+    to {
+        transform: scaleY(1);
+    }
 }
+
 @media (prefers-reduced-motion: reduce) {
-    .gelombang i { animation: none; }
-    .kartu-auth { animation: none; }
+    .gelombang i {
+        animation: none;
+    }
+
+    .kartu-auth {
+        animation: none;
+    }
 }
 
 h1 {
     font-family: var(--f-display);
     font-weight: 700;
-    font-size: 1.55rem;
+    font-size: 1.45rem;
     letter-spacing: -0.025em;
-    line-height: 1.2;
+    line-height: 1.22;
     margin: 0 0 0.35rem;
     color: var(--tinta);
 }
+
 .tagline {
     font-family: var(--f-body);
-    font-size: 0.8rem;
-    font-weight: 500;
+    font-size: 0.84rem;
+    font-weight: 400;
     color: var(--redup);
-    margin: 0 0 1.8rem;
+    margin: 0 0 1.65rem;
+    line-height: 1.45;
 }
 
-form { display: flex; flex-direction: column; }
+form {
+    display: flex;
+    flex-direction: column;
+}
+
 label {
     font-size: 0.82rem;
     font-weight: 600;
     color: var(--tinta);
-    margin-bottom: 0.45rem;
-    letter-spacing: -0.01em;
+    margin-bottom: 0.4rem;
+    letter-spacing: -0.005em;
 }
+
 input {
     font-family: var(--f-body);
     font-size: 0.92rem;
     color: var(--tinta);
-    padding: 0.65rem 0.85rem;
-    margin-bottom: 1.15rem;
+    min-height: 40px;
+    padding: 0.6rem 0.8rem;
+    margin-bottom: 1.1rem;
     background: #ffffff;
     border: 1px solid var(--garis-tegas);
     border-radius: var(--radius-sm);
-    transition: all 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+
 input:focus {
     outline: none;
     border-color: var(--pinus);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    box-shadow: var(--fokus-ring);
 }
 
 button[type="submit"] {
@@ -92,45 +149,72 @@ button[type="submit"] {
     font-weight: 600;
     color: #fff;
     background: var(--pinus);
-    border: none;
+    border: 1px solid var(--pinus);
     border-radius: var(--radius-sm);
-    padding: 0.72rem;
-    margin-top: 0.4rem;
+    min-height: 42px;
+    padding: 0.65rem 1rem;
+    margin-top: 0.35rem;
     cursor: pointer;
-    transition: all 0.15s ease;
-    box-shadow: 0 1px 3px rgba(0, 113, 227, 0.25);
-}
-button[type="submit"]:hover {
-    background: var(--pinus-tua);
-    box-shadow: 0 2px 6px rgba(0, 113, 227, 0.35);
-}
-button[type="submit"]:active { transform: translateY(1px); }
-button[type="submit"]:focus-visible {
-    outline: 3px solid rgba(0, 113, 227, 0.35);
-    outline-offset: 2px;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 1px 2px rgba(0, 113, 227, 0.2);
 }
 
-.error, .success {
+button[type="submit"]:hover {
+    background: var(--pinus-tua);
+    border-color: var(--pinus-tua);
+}
+
+button[type="submit"]:active {
+    transform: translateY(1px);
+}
+
+button[type="submit"]:focus-visible {
+    outline: none;
+    box-shadow: var(--fokus-ring);
+}
+
+.error,
+.success {
     font-size: 0.84rem;
     line-height: 1.45;
     padding: 0.65rem 0.85rem;
     border-radius: var(--radius-sm);
     margin: 1.1rem 0 0;
 }
-.error   { color: var(--merah); background: var(--merah-bg); border: 1px solid rgba(255, 59, 48, 0.2); }
-.success { color: var(--hijau-ok); background: var(--hijau-ok-bg); border: 1px solid rgba(52, 199, 89, 0.2); }
+
+.error {
+    color: var(--merah);
+    background: var(--merah-bg);
+    border: 1px solid rgba(201, 38, 29, 0.22);
+}
+
+.success {
+    color: var(--hijau-ok);
+    background: var(--hijau-ok-bg);
+    border: 1px solid rgba(29, 125, 53, 0.22);
+}
 
 .tautan-bawah {
     text-align: center;
     font-size: 0.84rem;
     color: var(--redup);
-    margin-top: 1.6rem;
-    padding-top: 1.2rem;
+    margin-top: 1.5rem;
+    padding-top: 1.15rem;
     border-top: 1px solid var(--garis);
 }
+
 .tautan-bawah a {
     color: var(--pinus);
     font-weight: 500;
     text-decoration: none;
+    border-radius: 4px;
 }
-.tautan-bawah a:hover { text-decoration: underline; }
+
+.tautan-bawah a:hover {
+    text-decoration: underline;
+}
+
+.tautan-bawah a:focus-visible {
+    outline: none;
+    box-shadow: var(--fokus-ring);
+}

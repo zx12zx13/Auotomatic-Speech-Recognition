@@ -1,76 +1,105 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Detail Proses</title>
+    <title>Detail Evaluasi &mdash; SPEKTRA</title>
     <style>
         {% include "_tokens.css" %}
         {% include "_konten.css" %}
-        .blok { margin-bottom: 2.2rem; }
+
+        .blok {
+            margin-bottom: 2.2rem;
+        }
+
+        /* Permukaan dokumen inset (Apple HIG Content Well) — dibedakan dari kotak peringatan */
         .transkrip {
-            background: var(--pinus-muda);
+            background: var(--permukaan-2);
             border: 1px solid var(--garis);
-            border-left: 4px solid var(--pinus);
-            border-radius: 10px;
-            padding: 1rem 1.2rem;
+            border-radius: var(--radius-md);
+            padding: 1.05rem 1.25rem;
             white-space: pre-wrap;
             line-height: 1.65;
-            font-size: 0.93rem;
+            font-size: 0.92rem;
+            color: var(--tinta);
         }
+
         .kembali {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
             margin-bottom: 1.2rem;
             font-size: 0.88rem;
         }
+
         .meta {
             color: var(--redup);
             font-family: var(--f-mono);
             font-size: 0.78rem;
             margin: 0 0 1.4rem;
         }
+
         .transkrip-sunting {
-            border-left-color: var(--amber);
             background: var(--amber-muda);
+            border-color: rgba(201, 81, 0, 0.24);
         }
+
         .catatan {
             font-size: 0.85rem;
             line-height: 1.55;
-            color: var(--redup);
-            background: var(--amber-muda);
-            border-left: 3px solid var(--amber);
-            border-radius: 0 8px 8px 0;
-            padding: 0.7rem 0.9rem;
+            color: var(--redup-tua);
+            background: var(--permukaan-2);
+            border: 1px solid var(--garis);
+            border-radius: var(--radius-sm);
+            padding: 0.75rem 1rem;
             margin: 0 0 1rem;
         }
-        /* Peringatan salah-nilai sengaja dibuat paling menonjol di halaman:
-           skor yang dihitung dari ucapan orang yang keliru tetap tampak wajar,
-           sehingga hanya peringatan yang mencolok yang dapat mencegahnya
-           terbawa ke laporan penelitian. */
+
+        /* Peringatan salah-nilai sengaja menjadi satu-satunya elemen dengan aksen
+           garis kiri tebal di halaman: skor yang dihitung dari ucapan orang yang
+           keliru tetap tampak wajar, sehingga hierarki visual harus langsung
+           menarik perhatian guru. */
         .waspada {
-            border-radius: 10px;
-            padding: 0.9rem 1.1rem;
+            border-radius: var(--radius-md);
+            padding: 0.95rem 1.15rem;
             margin: 0 0 1.4rem;
             font-size: 0.9rem;
             line-height: 1.6;
         }
-        .waspada strong { display: block; margin-bottom: 0.2rem; }
+
+        .waspada strong {
+            display: block;
+            margin-bottom: 0.2rem;
+        }
+
         .waspada-bahaya {
             background: var(--merah-bg);
+            border: 1px solid rgba(201, 38, 29, 0.22);
             border-left: 4px solid var(--merah);
             color: var(--merah);
         }
+
         .waspada-ingat {
             background: var(--kuning-proses-bg);
+            border: 1px solid rgba(158, 86, 0, 0.22);
             border-left: 4px solid var(--kuning-proses);
             color: var(--kuning-proses);
         }
+
         .waspada-aman {
             background: var(--hijau-ok-bg);
+            border: 1px solid rgba(29, 125, 53, 0.22);
             border-left: 4px solid var(--hijau-ok);
             color: var(--hijau-ok);
         }
-        .peran-terpilih { font-family: var(--f-mono); font-size: 0.8rem; }
+
+        .peran-terpilih {
+            font-family: var(--f-mono);
+            font-size: 0.78rem;
+            color: var(--redup);
+        }
+
         .baris-atas {
             display: flex;
             justify-content: space-between;
@@ -78,14 +107,419 @@
             gap: 1rem;
             margin-bottom: 1.2rem;
         }
+
+        /* ============================================================
+           Visualisasi Audio Berwarna per Pembicara & Editor Segmen
+           ============================================================ */
+        .waveform-card {
+            background: var(--permukaan-2);
+            border: 1px solid var(--garis);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.15rem;
+            margin-top: 0.55rem;
+        }
+
+        .waveform-top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            margin-bottom: 0.7rem;
+        }
+
+        .speaker-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .legend-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.2rem 0.62rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .waveform-time-readout {
+            font-family: var(--f-mono);
+            font-size: 0.78rem;
+            color: var(--redup-tua);
+            font-variant-numeric: tabular-nums;
+            background: #fff;
+            border: 1px solid var(--garis);
+            padding: 0.2rem 0.55rem;
+            border-radius: 6px;
+        }
+
+        .waveform-canvas-wrap {
+            position: relative;
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid var(--garis);
+            border-radius: var(--radius-sm);
+            padding: 0.45rem 0.5rem 0.35rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .waveform-canvas {
+            display: block;
+            width: 100%;
+            height: 88px;
+        }
+
+        .waveform-canvas.mini {
+            height: 54px;
+        }
+
+        .waveform-tooltip {
+            position: absolute;
+            top: 6px;
+            left: 0;
+            transform: translateX(-50%);
+            background: rgba(29, 29, 31, 0.92);
+            color: #fff;
+            font-size: 0.72rem;
+            font-family: var(--f-mono);
+            padding: 0.2rem 0.5rem;
+            border-radius: 5px;
+            pointer-events: none;
+            white-space: nowrap;
+            opacity: 0;
+            transition: opacity 0.1s ease;
+            z-index: 5;
+        }
+
+        .waveform-controls-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .btn-transport {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.38rem 0.85rem;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--pinus);
+            background: var(--pinus);
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .btn-transport:hover {
+            background: var(--pinus-tua);
+        }
+
+        .active-seg-pill {
+            font-size: 0.78rem;
+            color: var(--redup-tua);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        /* Tabel Editor Segmen Interaktif */
+        .seg-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            margin: 0.85rem 0 0.6rem;
+        }
+
+        .seg-toolbar-left,
+        .seg-toolbar-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .seg-status-msg {
+            font-size: 0.8rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            display: none;
+        }
+
+        .seg-status-msg.info {
+            display: inline-flex;
+            align-items: center;
+            background: var(--pinus-muda);
+            color: var(--pinus-tua);
+        }
+
+        .seg-status-msg.ok {
+            display: inline-flex;
+            align-items: center;
+            background: var(--hijau-ok-bg);
+            color: var(--hijau-ok);
+        }
+
+        .seg-status-msg.err {
+            display: inline-flex;
+            align-items: center;
+            background: var(--merah-bg);
+            color: var(--merah);
+        }
+
+        .seg-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 0.4rem;
+        }
+
+        .seg-table th,
+        .seg-table td {
+            padding: 0.55rem 0.6rem;
+            vertical-align: middle;
+        }
+
+        .seg-row {
+            transition: background-color 0.14s ease, box-shadow 0.14s ease;
+        }
+
+        .seg-row td:first-child {
+            border-left: 4px solid var(--spk-accent, #94a3b8);
+        }
+
+        .seg-row.seg-row-active {
+            background: var(--spk-bg, rgba(0, 113, 227, 0.08)) !important;
+            box-shadow: inset 0 1px 0 var(--spk-border, rgba(0, 113, 227, 0.25)),
+                        inset 0 -1px 0 var(--spk-border, rgba(0, 113, 227, 0.25));
+        }
+
+        /* Kolom Indikator Pemutaran Audio Aktif (Sisi Paling Kiri) */
+        .play-ind-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid var(--garis-tegas);
+            background: #ffffff;
+            color: var(--redup);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            padding: 0;
+        }
+
+        .play-ind-btn:hover {
+            border-color: var(--spk-accent, var(--pinus));
+            color: var(--spk-accent, var(--pinus));
+            transform: scale(1.06);
+        }
+
+        .seg-row-active .play-ind-btn {
+            background: var(--spk-accent, var(--pinus));
+            border-color: var(--spk-accent, var(--pinus));
+            color: #ffffff;
+            box-shadow: 0 0 0 4px var(--spk-bg, rgba(0, 113, 227, 0.18));
+            animation: playPulse 1.3s ease-in-out infinite;
+        }
+
+        @keyframes playPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.09); }
+        }
+
+        .time-range-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.28rem;
+            white-space: nowrap;
+        }
+
+        .time-input {
+            width: 66px;
+            font-family: var(--f-mono);
+            font-size: 0.78rem;
+            font-variant-numeric: tabular-nums;
+            padding: 0.32rem 0.4rem;
+            min-height: 32px;
+            border: 1px solid var(--garis-tegas);
+            border-radius: 6px;
+            background: #fff;
+            color: var(--tinta);
+            text-align: right;
+        }
+
+        .time-input:focus {
+            outline: none;
+            border-color: var(--spk-accent, var(--pinus));
+            box-shadow: var(--fokus-ring);
+        }
+
+        .time-sep {
+            color: var(--redup);
+            font-size: 0.78rem;
+        }
+
+        .spk-select-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .spk-color-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--spk-accent, #94a3b8);
+            flex-shrink: 0;
+        }
+
+        .spk-select {
+            width: 100%;
+            min-width: 126px;
+            min-height: 32px;
+            padding: 0.3rem 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 7px;
+            border: 1px solid var(--spk-border, var(--garis-tegas));
+            background: var(--spk-bg, #fff);
+            color: var(--spk-text, var(--tinta));
+            cursor: pointer;
+        }
+
+        .spk-select:focus {
+            outline: none;
+            box-shadow: var(--fokus-ring);
+        }
+
+        .seg-text-input {
+            width: 100%;
+            min-height: 34px;
+            padding: 0.36rem 0.6rem;
+            font-family: var(--f-body);
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: var(--tinta);
+            background: #ffffff;
+            border: 1px solid var(--garis-tegas);
+            border-radius: 7px;
+            resize: vertical;
+        }
+
+        .seg-text-input:focus {
+            outline: none;
+            border-color: var(--spk-accent, var(--pinus));
+            box-shadow: var(--fokus-ring);
+        }
+
+        .seg-row-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            white-space: nowrap;
+        }
+
+        .btn-seg-act {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.28rem 0.52rem;
+            min-height: 30px;
+            border-radius: 6px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            border: 1px solid var(--garis-tegas);
+            background: #ffffff;
+            color: var(--tinta);
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+
+        .btn-seg-act:hover:not(:disabled) {
+            background: rgba(0, 0, 0, 0.05);
+            border-color: rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-seg-act:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-deteksi {
+            color: var(--pinus-tua);
+            border-color: rgba(0, 113, 227, 0.32);
+            background: var(--pinus-muda);
+        }
+
+        .btn-deteksi:hover:not(:disabled) {
+            background: var(--pinus);
+            border-color: var(--pinus);
+            color: #ffffff;
+        }
+
+        .btn-split {
+            color: var(--amber);
+            border-color: rgba(201, 81, 0, 0.3);
+            background: var(--amber-muda);
+        }
+
+        .btn-split:hover:not(:disabled) {
+            background: var(--amber);
+            border-color: var(--amber);
+            color: #ffffff;
+        }
+
+        .btn-hapus-seg {
+            color: var(--merah);
+            border-color: rgba(201, 38, 29, 0.22);
+            background: transparent;
+            padding: 0.28rem 0.45rem;
+        }
+
+        .btn-hapus-seg:hover:not(:disabled) {
+            background: var(--merah);
+            border-color: var(--merah);
+            color: #ffffff;
+        }
+
+        .spk-pill-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.16rem 0.58rem;
+            border-radius: 99px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            border: 1px solid transparent;
+        }
     </style>
 </head>
+
 <body>
     <div class="container">
         <div class="baris-atas">
             <a class="kembali" style="margin:0" href="/histori-content">&larr; Kembali ke Histori</a>
             <form method="post" action="/histori-content/{{ detail.audio['id_audio'] }}/hapus"
-                  onsubmit="return confirm('Hapus riwayat ini?\n\nTranskrip, skor, dan rekaman suaranya ikut terhapus permanen.');">
+                onsubmit="return confirm('Hapus riwayat ini?\n\nTranskrip, skor, dan rekaman suaranya ikut terhapus permanen.');">
                 <button class="tombol tombol-bahaya" type="submit">Hapus riwayat ini</button>
             </form>
         </div>
@@ -98,11 +532,11 @@
         </p>
 
         {% set tahap = [
-            ("Validasi & pra-pemrosesan audio", detail.audio["time_audio"]),
-            ("Transkripsi (Whisper)", detail.audio["time_transcribe"]),
-            ("Diarisasi (Pyannote)", detail.audio["time_diarize"]),
-            ("Pra-pemrosesan & koreksi teks", detail.audio["time_text"]),
-            ("Penilaian rubrik (LLM)", detail.audio["time_evaluate"]),
+        ("Validasi & pra-pemrosesan audio", detail.audio["time_audio"]),
+        ("Transkripsi (Whisper)", detail.audio["time_transcribe"]),
+        ("Diarisasi (Pyannote)", detail.audio["time_diarize"]),
+        ("Pra-pemrosesan & koreksi teks", detail.audio["time_text"]),
+        ("Penilaian rubrik (LLM)", detail.audio["time_evaluate"]),
         ] %}
         {% if tahap | selectattr(1) | list %}
         <div class="blok">
@@ -113,7 +547,13 @@
                 sepanjang {{ detail.audio["duration"] | durasi }}.
             </p>
             <table>
-                <thead><tr><th>Tahap</th><th>Lama</th><th>Bagian dari total</th></tr></thead>
+                <thead>
+                    <tr>
+                        <th>Tahap</th>
+                        <th>Lama</th>
+                        <th>Bagian dari total</th>
+                    </tr>
+                </thead>
                 <tbody>
                     {% set total = detail.audio["processing_time"] or 0 %}
                     {% for nama, detik in tahap %}
@@ -133,19 +573,31 @@
         {% endif %}
 
         <div class="blok">
-            <h2>Rekaman</h2>
+            <h2>Rekaman &amp; Visualisasi Pembicara</h2>
             {% if detail.audio["filepath"] %}
-            <p class="indikator">Putar ulang untuk mencocokkan transkrip dengan suara aslinya.</p>
-            <audio controls preload="none" src="/histori/audio/{{ detail.audio['id_audio'] }}">
-                Peramban Anda tidak dapat memutar audio.
-                <a href="/histori/audio/{{ detail.audio['id_audio'] }}">Unduh berkasnya</a>.
-            </audio>
+            <p class="indikator">Putar ulang atau klik langsung pada gelombang suara berwarna untuk melompat ke detik tertentu dan mencocokkan batas pergantian pembicara.</p>
+            <div class="waveform-card" id="main-waveform-card">
+                <div class="waveform-top-bar">
+                    <div class="speaker-legend" id="main-speaker-legend" aria-label="Legenda warna pembicara"></div>
+                    <span class="waveform-time-readout" id="main-time-readout">00:00.0 / 00:00.0</span>
+                </div>
+                <div class="waveform-canvas-wrap" id="main-waveform-wrap" title="Klik pada gelombang suara untuk memindahkan posisi putar">
+                    <canvas class="waveform-canvas" id="main-waveform-canvas"></canvas>
+                    <div class="waveform-tooltip" id="main-waveform-tooltip"></div>
+                </div>
+                <div style="margin-top:0.65rem">
+                    <audio id="audio-player" controls preload="metadata" src="/histori/audio/{{ detail.audio['id_audio'] }}" style="max-width:100%">
+                        Peramban Anda tidak dapat memutar audio.
+                        <a href="/histori/audio/{{ detail.audio['id_audio'] }}">Unduh berkasnya</a>.
+                    </audio>
+                </div>
+            </div>
             {% else %}
             {# Proses yang dijalankan sebelum penyimpanan rekaman ditambahkan
-               tidak punya salinan audio. Dikatakan terus terang, bukan
-               ditampilkan sebagai pemutar kosong yang membingungkan. #}
+            tidak punya salinan audio. Dikatakan terus terang, bukan
+            ditampilkan sebagai pemutar kosong yang membingungkan. #}
             <p class="skor-kosong">Rekaman tidak tersimpan untuk proses ini,
-               sehingga tidak dapat diputar ulang.</p>
+                sehingga tidak dapat diputar ulang.</p>
             {% endif %}
         </div>
 
@@ -154,40 +606,45 @@
         {% endif %}
 
         {# Peringatan siapa yang dinilai. Diarisasi hanya mengelompokkan suara,
-           jadi tanpa peran yang ditetapkan guru, tidak ada yang tahu apakah
-           yang dinilai benar-benar siswa. #}
-        {% if detail.penilaian %}
-            {% if not detail.dinilai %}
-            <div class="waspada waspada-bahaya">
-                <strong>Penilaian ini menggabungkan SELURUH pembicara.</strong>
-                Ucapan guru ikut terhitung sebagai jawaban siswa. Karena pertanyaan
-                guru menurut definisinya sudah relevan, tepat konsep, dan runtut,
-                skor di bawah kemungkinan besar lebih tinggi daripada yang
-                seharusnya. Tetapkan peran di bawah, lalu nilai ulang pembicara
-                yang merupakan siswa.
-            </div>
-            {% elif detail.dinilai["role"] == "Guru" %}
-            <div class="waspada waspada-bahaya">
-                <strong>Yang dinilai adalah GURU, bukan siswa.</strong>
-                Skor di bawah dihitung dari ucapan {{ detail.dinilai["speaker_label"] }}
-                yang Anda tandai sebagai Guru, sehingga tidak sah dipakai sebagai
-                nilai siswa. Nilai ulang memakai pembicara yang benar.
-            </div>
-            {% elif not detail.dinilai["role"] %}
-            <div class="waspada waspada-ingat">
-                <strong>Belum dipastikan siapa yang dinilai.</strong>
-                Skor di bawah dihitung dari ucapan {{ detail.dinilai["speaker_label"] }},
-                tetapi nomor itu hanya kelompok suara hasil diarisasi, bukan peran.
-                Putar rekamannya, lalu tetapkan peran tiap pembicara di bawah.
-            </div>
-            {% else %}
-            <div class="waspada waspada-aman">
-                <strong>Yang dinilai: {{ detail.dinilai["speaker_label"] }}
+        jadi tanpa peran yang ditetapkan guru, tidak ada yang tahu apakah
+        yang dinilai benar-benar siswa. #}
+        {% if detail.daftar_penilaian and detail.daftar_penilaian|length > 1 %}
+        <div class="waspada waspada-aman">
+            <strong>Penilaian Multi-Pembicara ({{ detail.daftar_penilaian|length }} pembicara dinilai terpisah).</strong>
+            Skor di bawah telah dipisahkan secara mandiri untuk masing-masing pembicara.
+        </div>
+        {% elif detail.penilaian %}
+        {% if not detail.dinilai %}
+        <div class="waspada waspada-bahaya">
+            <strong>Penilaian ini menggabungkan SELURUH pembicara.</strong>
+            Ucapan guru ikut terhitung sebagai jawaban siswa. Karena pertanyaan
+            guru menurut definisinya sudah relevan, tepat konsep, dan runtut,
+            skor di bawah kemungkinan besar lebih tinggi daripada yang
+            seharusnya. Tetapkan peran di bawah, lalu nilai ulang pembicara
+            yang merupakan siswa.
+        </div>
+        {% elif detail.dinilai["role"] == "Guru" %}
+        <div class="waspada waspada-bahaya">
+            <strong>Yang dinilai adalah GURU, bukan siswa.</strong>
+            Skor di bawah dihitung dari ucapan {{ detail.dinilai["speaker_label"] }}
+            yang Anda tandai sebagai Guru, sehingga tidak sah dipakai sebagai
+            nilai siswa. Nilai ulang memakai pembicara yang benar.
+        </div>
+        {% elif not detail.dinilai["role"] %}
+        <div class="waspada waspada-ingat">
+            <strong>Belum dipastikan siapa yang dinilai.</strong>
+            Skor di bawah dihitung dari ucapan {{ detail.dinilai["speaker_label"] }},
+            tetapi nomor itu hanya kelompok suara hasil diarisasi, bukan peran.
+            Putar rekamannya, lalu tetapkan peran tiap pembicara di bawah.
+        </div>
+        {% else %}
+        <div class="waspada waspada-aman">
+            <strong>Yang dinilai: {{ detail.dinilai["speaker_label"] }}
                 ({{ detail.dinilai["role"] }}).</strong>
-                Peran sudah Anda tetapkan, sehingga skor di bawah dapat
-                dipertanggungjawabkan sebagai nilai orang yang benar.
-            </div>
-            {% endif %}
+            Peran sudah Anda tetapkan, sehingga skor di bawah dapat
+            dipertanggungjawabkan sebagai nilai orang yang benar.
+        </div>
+        {% endif %}
         {% endif %}
 
         {% if detail.pembicara %}
@@ -201,25 +658,30 @@
             <form method="post" action="/histori-content/{{ detail.audio['id_audio'] }}/peran">
                 <table>
                     <thead>
-                        <tr><th>Pembicara</th><th>Lama Bicara</th><th>Peran</th></tr>
+                        <tr>
+                            <th>Pembicara</th>
+                            <th>Lama Bicara</th>
+                            <th>Peran</th>
+                        </tr>
                     </thead>
                     <tbody>
                         {% for p in detail.pembicara %}
                         <tr>
                             <td style="white-space:nowrap">
-                                {{ p["speaker_label"] }}
-                                {% if detail.dinilai and p["id_speaker"] == detail.dinilai["id_speaker"] %}
+                                <span class="spk-pill-inline" data-spk-pill="{{ p['speaker_label'] }}">
+                                    <span class="legend-dot"></span>{{ p["speaker_label"] }}
+                                </span>
+                                {% if (detail.id_speaker_dinilai and p["id_speaker"] in detail.id_speaker_dinilai) or (detail.dinilai and p["id_speaker"] == detail.dinilai["id_speaker"]) %}
                                 <span class="badge badge-diproses">dinilai</span>
                                 {% endif %}
                             </td>
                             <td>{{ p["total_duration"] | durasi }}</td>
                             <td>
-                                <select class="isian" name="peran_{{ p['id_speaker'] }}"
-                                        style="max-width:12rem">
+                                <select class="isian" name="peran_{{ p['id_speaker'] }}" style="max-width:12rem">
                                     <option value="">(belum ditetapkan)</option>
                                     {% for pilihan in ["Guru", "Siswa", "Lainnya"] %}
-                                    <option value="{{ pilihan }}"
-                                        {% if p["role"] == pilihan %}selected{% endif %}>{{ pilihan }}</option>
+                                    <option value="{{ pilihan }}" {% if p["role"]==pilihan %}selected{% endif %}>{{
+                                        pilihan }}</option>
                                     {% endfor %}
                                 </select>
                             </td>
@@ -237,16 +699,18 @@
                 Menilai ulang memakai teks pembicara yang Anda pilih. Audionya tidak
                 diproses ulang, sehingga cepat &mdash; tetapi teks yang dinilai adalah
                 <strong>hasil pembersihan berbasis aturan saja, tanpa tahap koreksi
-                salah dengar oleh LLM</strong>. Sebutkan perbedaan ini bila skornya
+                    salah dengar oleh LLM</strong>. Sebutkan perbedaan ini bila skornya
                 dipakai di laporan. <strong>Skor lama akan diganti.</strong>
             </p>
             <form method="post" action="/histori-content/{{ detail.audio['id_audio'] }}/nilai-ulang"
-                  onsubmit="return confirm('Nilai ulang dan ganti skor yang sekarang?');">
+                onsubmit="return confirm('Nilai ulang pembicara yang dipilih?');">
                 <div class="aksi">
-                    <select class="isian" name="id_speaker" required style="max-width:16rem">
+                    <select class="isian" name="id_speaker" required style="max-width:20rem">
+                        {% if detail.pembicara|length > 2 %}
+                        <option value="0" selected>Semua Siswa Terpisah (Otomatis Nilai Seluruh Siswa)</option>
+                        {% endif %}
                         {% for p in detail.pembicara %}
-                        <option value="{{ p['id_speaker'] }}"
-                            {% if p["role"] == "Siswa" %}selected{% endif %}>
+                        <option value="{{ p['id_speaker'] }}" {% if detail.pembicara|length <= 2 and p["role"]=="Siswa" %}selected{% endif %}>
                             {{ p["speaker_label"] }}{% if p["role"] %} &mdash; {{ p["role"] }}{% endif %}
                         </option>
                         {% endfor %}
@@ -257,22 +721,75 @@
         </div>
         {% endif %}
 
-        {% if detail.penilaian %}
+        {% if detail.daftar_penilaian and detail.daftar_penilaian|length > 1 %}
+        <div class="blok">
+            <h2>Hasil Penilaian Multi-Pembicara ({{ detail.daftar_penilaian|length }} Pembicara Dinilai Terpisah)</h2>
+            <p class="catatan" style="margin-bottom:1.2rem">
+                Sistem menilai respons masing-masing siswa secara mandiri berdasarkan pertanyaan guru.
+            </p>
+            {% for pen in detail.daftar_penilaian %}
+            <div class="kartu-pembicara">
+                <div class="header-pembicara">
+                    <span class="identitas-pembicara">
+                        <span class="ikon-pembicara" aria-hidden="true">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="12" cy="7" r="4"></circle>
+                            </svg>
+                        </span>
+                        {{ pen["speaker_label"] or "Pembicara" }}
+                        {% if pen["role"] %}<span class="badge badge-selesai">{{ pen["role"] }}</span>{% endif %}
+                    </span>
+                    {% set skala_p = pen["skala_maks"] or 5 %}
+                    <span class="skor" style="font-size:1.1rem">{{ "%.2f" | format(pen["score"]) }} / {{ skala_p
+                        }}</span>
+                </div>
+                <table>
+                    <tbody>
+                        <tr>
+                            <th>Topik / Pertanyaan</th>
+                            <td>{{ pen["topik"] or "-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Skor per Indikator</th>
+                            <td class="indikator">
+                                <span>Relevansi: <strong>{{ pen["score_relevansi"] }}</strong></span>
+                                <span>Konsep: <strong>{{ pen["score_konsep"] }}</strong></span>
+                                <span>Kelengkapan: <strong>{{ pen["score_kelengkapan"] }}</strong></span>
+                                <span>Koherensi: <strong>{{ pen["score_koherensi"] }}</strong></span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Umpan Balik</th>
+                            <td class="umpan-balik">{{ pen["feedback"] or "-" }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            {% endfor %}
+        </div>
+        {% elif detail.penilaian %}
         <div class="blok">
             <h2>Hasil Penilaian</h2>
             <table>
                 <tbody>
-                    <tr><th>Topik / Pertanyaan</th><td>{{ detail.penilaian["topik"] or "-" }}</td></tr>
+                    <tr>
+                        <th>Topik / Pertanyaan</th>
+                        <td>{{ detail.penilaian["topik"] or "-" }}</td>
+                    </tr>
                     {% set skala = detail.penilaian["skala_maks"] or 4 %}
-                    <tr><th>Skor Akhir</th><td>
-                        <span class="skor">{{ "%.2f" | format(detail.penilaian["score"]) }} / {{ skala }}</span>
-                        {% if skala != 5 %}
-                        {# Penilaian lama memakai skala berbeda dari yang berlaku
-                           sekarang. Ini harus terbaca, karena skor 4 pada skala
-                           1-4 dan pada skala 1-5 bukan nilai yang sama. #}
-                        <span class="badge badge-diproses">skala lama 1&ndash;{{ skala }}</span>
-                        {% endif %}
-                    </td></tr>
+                    <tr>
+                        <th>Skor Akhir</th>
+                        <td>
+                            <span class="skor">{{ "%.2f" | format(detail.penilaian["score"]) }} / {{ skala }}</span>
+                            {% if skala != 5 %}
+                            {# Penilaian lama memakai skala berbeda dari yang berlaku
+                            sekarang. Ini harus terbaca, karena skor 4 pada skala
+                            1-4 dan pada skala 1-5 bukan nilai yang sama. #}
+                            <span class="badge badge-diproses">skala lama 1&ndash;{{ skala }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
                     <tr>
                         <th>Skor per Indikator</th>
                         <td class="indikator">
@@ -282,7 +799,10 @@
                             <span>Koherensi: <strong>{{ detail.penilaian["score_koherensi"] }}</strong></span>
                         </td>
                     </tr>
-                    <tr><th>Umpan Balik</th><td class="umpan-balik">{{ detail.penilaian["feedback"] or "-" }}</td></tr>
+                    <tr>
+                        <th>Umpan Balik</th>
+                        <td class="umpan-balik">{{ detail.penilaian["feedback"] or "-" }}</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -295,8 +815,8 @@
 
         {% if detail.transkrip and detail.transkrip["llm_text"] %}
         {# Kedua versi ditampilkan berdampingan supaya guru dapat memeriksa apa
-           yang diubah LLM. Menyimpan hanya versi akhir membuat koreksi tidak
-           dapat diaudit. #}
+        yang diubah LLM. Menyimpan hanya versi akhir membuat koreksi tidak
+        dapat diaudit. #}
         <div class="blok">
             <h2>Teks Sebelum Koreksi ASR</h2>
             <p class="indikator">Hasil pra-pemrosesan berbasis aturan, sebelum kata salah dengar diperbaiki.</p>
@@ -304,7 +824,8 @@
         </div>
         <div class="blok">
             <h2>Teks yang Dinilai (setelah koreksi LLM)</h2>
-            <p class="indikator">Kata yang salah didengar ASR telah diperbaiki berdasarkan konteks. Inilah teks yang dinilai sistem.</p>
+            <p class="indikator">Kata yang salah didengar ASR telah diperbaiki berdasarkan konteks. Inilah teks yang
+                dinilai sistem.</p>
             <div class="transkrip">{{ detail.transkrip["llm_text"] }}</div>
         </div>
         {% elif detail.transkrip and detail.transkrip["corrected_text"] %}
@@ -318,16 +839,16 @@
         <div class="blok">
             <h2>Transkrip Hasil Suntingan Guru</h2>
             <p class="indikator">Disunting {{ detail.transkrip["edited_at"] | ganti_t }}.
-               Versi keluaran sistem di atas tetap disimpan utuh sebagai pembanding.</p>
+                Versi keluaran sistem di atas tetap disimpan utuh sebagai pembanding.</p>
             <div class="transkrip transkrip-sunting">{{ detail.transkrip["edited_text"] }}</div>
         </div>
         {% endif %}
 
         {# Isi awal kotak sunting: suntingan sebelumnya bila ada, kalau tidak
-           teks terbaik yang dihasilkan sistem. Dengan begitu guru membetulkan
-           teks yang sudah ada, bukan mengetik ulang dari nol. #}
+        teks terbaik yang dihasilkan sistem. Dengan begitu guru membetulkan
+        teks yang sudah ada, bukan mengetik ulang dari nol. #}
         {% set teks_awal = (detail.transkrip["edited_text"] or detail.transkrip["llm_text"]
-                            or detail.transkrip["corrected_text"] or "") if detail.transkrip else "" %}
+        or detail.transkrip["corrected_text"] or "") if detail.transkrip else "" %}
         <div class="blok">
             <h2>Sunting</h2>
             <p class="catatan">
@@ -342,47 +863,827 @@
                 <div style="margin-bottom:1rem">
                     <label class="label-isian" for="topik">Topik / Pertanyaan</label>
                     <input class="isian" type="text" id="topik" name="topik"
-                           value="{{ detail.penilaian['topik'] if detail.penilaian else '' }}"
-                           {% if not detail.penilaian %}disabled
-                           placeholder="Proses ini tidak punya baris penilaian, topik tidak dapat disunting."{% endif %}>
+                        value="{{ detail.penilaian['topik'] if detail.penilaian else '' }}" {% if not detail.penilaian
+                        %}disabled placeholder="Proses ini tidak punya baris penilaian, topik tidak dapat disunting." {%
+                        endif %}>
                 </div>
                 <div style="margin-bottom:1rem">
                     <label class="label-isian" for="transkrip">Transkrip (betulkan kata yang masih salah)</label>
                     <textarea class="isian" id="transkrip" name="transkrip" rows="9"
-                        placeholder="Kosongkan lalu simpan untuk membatalkan suntingan dan kembali memakai keluaran sistem."
-                    >{{ teks_awal }}</textarea>
+                        placeholder="Kosongkan lalu simpan untuk membatalkan suntingan dan kembali memakai keluaran sistem.">{{ teks_awal }}</textarea>
                 </div>
                 <button class="tombol tombol-utama" type="submit">Simpan suntingan</button>
             </form>
         </div>
 
-        {% if detail.segmen %}
+        {% if detail.transkrip and detail.transkrip["full_text"] %}
         <div class="blok">
-            <h2>Dialog per Pembicara</h2>
-            <table>
-                <thead>
-                    <tr><th>Waktu</th><th>Pembicara</th><th>Ucapan</th></tr>
-                </thead>
-                <tbody>
-                    {% for s in detail.segmen %}
-                    <tr>
-                        <td style="white-space:nowrap">{{ "%.1f" | format(s["start_time"] or 0) }}s &ndash; {{ "%.1f" | format(s["end_time"] or 0) }}s</td>
-                        <td style="white-space:nowrap">
-                            {{ s["speaker_label"] }}
-                            {% if s["role"] %}<br><span class="peran-terpilih">{{ s["role"] }}</span>{% endif %}
-                        </td>
-                        <td>{{ s["text"] }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% elif detail.transkrip and detail.transkrip["full_text"] %}
-        <div class="blok">
-            <h2>Transkrip Lengkap</h2>
+            <h2>Transkrip Lengkap (ASR Whisper)</h2>
+            <p class="indikator">Transkripsi teks lengkap seluruh rekaman secara kronologis sebelum dipisah per
+                pembicara.</p>
             <div class="transkrip">{{ detail.transkrip["full_text"] }}</div>
         </div>
         {% endif %}
+
+        <div class="blok" id="dialog-pembicara">
+            <h2>Dialog per Pembicara (Sunting Hasil Diarisasi)</h2>
+            <p class="indikator">
+                Warna pada gelombang suara dan sisi kiri tabel membedakan tiap pembicara.
+                Ikon putar (<strong>&#9654;</strong>) di kolom paling kiri bergerak otomatis mengikuti detik audio aktif.
+                Anda dapat mengubah rentang waktu, memecah segmen (<strong>Split</strong>), menambah segmen baru,
+                serta klik <strong>Deteksi</strong> untuk transkrip ulang parsial pada rentang detik tertentu saja.
+            </p>
+
+            {% if detail.audio["filepath"] %}
+            <div class="waveform-card" id="editor-waveform-card" style="margin-bottom:0.85rem">
+                <div class="waveform-top-bar">
+                    <div class="speaker-legend" id="editor-speaker-legend"></div>
+                    <span class="waveform-time-readout" id="editor-time-readout">00:00.0 / 00:00.0</span>
+                </div>
+                <div class="waveform-canvas-wrap" id="editor-waveform-wrap" title="Klik untuk melompat ke detik tertentu">
+                    <canvas class="waveform-canvas mini" id="editor-waveform-canvas"></canvas>
+                    <div class="waveform-tooltip" id="editor-waveform-tooltip"></div>
+                </div>
+                <div class="waveform-controls-row">
+                    <button type="button" class="btn-transport" id="btn-mini-play">
+                        <span id="mini-play-icon">&#9654;</span>
+                        <span id="mini-play-label">Putar Audio</span>
+                    </button>
+                    <span class="active-seg-pill" id="active-seg-info">Siap memutar rekaman</span>
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="post" action="/histori-content/{{ detail.audio['id_audio'] }}/segmen" id="form-segmen">
+                <input type="hidden" name="segmen_json" id="segmen-json-input" value="">
+
+                <div class="seg-toolbar">
+                    <div class="seg-toolbar-left">
+                        <button type="button" class="tombol" id="btn-tambah-segmen">+ Tambah Segmen</button>
+                        <button type="button" class="tombol" id="btn-urutkan-segmen">Urutkan Waktu</button>
+                    </div>
+                    <div class="seg-toolbar-right">
+                        <span class="seg-status-msg" id="seg-status-msg" role="status" aria-live="polite"></span>
+                    </div>
+                </div>
+
+                <table class="seg-table" id="tabel-segmen">
+                    <thead>
+                        <tr>
+                            <th style="width:46px; text-align:center" title="Indikator pemutaran audio aktif">&#9654;</th>
+                            <th style="width:168px">Rentang Waktu (dtk)</th>
+                            <th style="width:175px">Pembicara</th>
+                            <th>Ucapan (Transkripsi)</th>
+                            <th style="width:195px">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="segmen-tbody">
+                        {# Baris awal dirender oleh JavaScript agar interaktif penuh (Fallback HTML tetap ada bila JS nonaktif) #}
+                        {% for s in detail.segmen %}
+                        <tr class="seg-row">
+                            <td style="text-align:center">&#9654;</td>
+                            <td>{{ "%.1f" | format(s["start_time"] or 0) }}s &ndash; {{ "%.1f" | format(s["end_time"] or 0) }}s</td>
+                            <td>{{ s["speaker_label"] }}</td>
+                            <td>{{ s["text"] }}</td>
+                            <td>-</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <p style="margin-top:1rem; display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap">
+                    <button class="tombol tombol-utama" type="submit" id="btn-simpan-segmen">Simpan perubahan segmen</button>
+                    <span class="indikator" style="margin:0; color:var(--redup)">
+                        Setelah disimpan, klik <strong>Nilai ulang pembicara ini</strong> di atas agar skor diperbarui sesuai suntingan terbaru.
+                    </span>
+                </p>
+            </form>
+        </div>
     </div>
+
+    <script>
+    (function () {
+        const ID_AUDIO = {{ detail.audio["id_audio"] | tojson }};
+        const AUDIO_DURATION_INIT = {{ (detail.audio["duration"] or 0) | tojson }};
+        const ADA_BERKAS_AUDIO = {{ ada_berkas_audio | tojson }};
+        const PALETTE = {{ palet_pembicara_json | safe }};
+        const PETA_PERAN = {{ peta_peran_json | safe }};
+        const OPSI_STANDAR = ["Pembicara 1", "Pembicara 2", "Pembicara 3", "Pembicara 4", "Pembicara 5"];
+
+        let segments = [];
+        try {
+            segments = {{ segmen_json_awal | safe }};
+        } catch (e) {
+            segments = [];
+        }
+        if (!Array.isArray(segments)) segments = [];
+
+        let waveformPeaks = [];
+        let audioDuration = Number(AUDIO_DURATION_INIT) || 0;
+        let activeRowIdx = -1;
+        let rafId = null;
+
+        const audioEl = document.getElementById("audio-player");
+        const tbody = document.getElementById("segmen-tbody");
+        const formSegmen = document.getElementById("form-segmen");
+        const segJsonInput = document.getElementById("segmen-json-input");
+        const statusMsgEl = document.getElementById("seg-status-msg");
+        const btnTambah = document.getElementById("btn-tambah-segmen");
+        const btnUrutkan = document.getElementById("btn-urutkan-segmen");
+        const btnMiniPlay = document.getElementById("btn-mini-play");
+        const miniPlayIcon = document.getElementById("mini-play-icon");
+        const miniPlayLabel = document.getElementById("mini-play-label");
+        const activeSegInfo = document.getElementById("active-seg-info");
+
+        const canvases = [
+            {
+                canvas: document.getElementById("main-waveform-canvas"),
+                wrap: document.getElementById("main-waveform-wrap"),
+                tooltip: document.getElementById("main-waveform-tooltip"),
+                legend: document.getElementById("main-speaker-legend"),
+                timeEl: document.getElementById("main-time-readout"),
+                mini: false,
+            },
+            {
+                canvas: document.getElementById("editor-waveform-canvas"),
+                wrap: document.getElementById("editor-waveform-wrap"),
+                tooltip: document.getElementById("editor-waveform-tooltip"),
+                legend: document.getElementById("editor-speaker-legend"),
+                timeEl: document.getElementById("editor-time-readout"),
+                mini: true,
+            },
+        ].filter(c => c.canvas && c.wrap);
+
+        function showStatus(text, kind) {
+            if (!statusMsgEl) return;
+            statusMsgEl.textContent = text;
+            statusMsgEl.className = "seg-status-msg " + (kind || "info");
+            if (kind === "ok") {
+                clearTimeout(showStatus._t);
+                showStatus._t = setTimeout(() => {
+                    statusMsgEl.className = "seg-status-msg";
+                }, 4000);
+            }
+        }
+
+        function formatTime(sec) {
+            sec = Math.max(0, Number(sec) || 0);
+            const m = Math.floor(sec / 60);
+            const s = (sec % 60).toFixed(1).padStart(4, "0");
+            return `${String(m).padStart(2, "0")}:${s}`;
+        }
+
+        function getAllLabels() {
+            const labels = [];
+            for (const s of segments) {
+                const l = (s.speaker_label || "").trim();
+                if (l && !labels.includes(l)) labels.push(l);
+            }
+            return labels;
+        }
+
+        function speakerColorIndex(label) {
+            const s = String(label || "").trim();
+            const m = s.match(/\d+/);
+            if (m) {
+                const num = parseInt(m[0], 10);
+                if (num > 0) return (num - 1) % PALETTE.length;
+            }
+            const labels = getAllLabels();
+            const idx = labels.indexOf(s);
+            return (idx >= 0 ? idx : 0) % PALETTE.length;
+        }
+
+        function speakerColor(label) {
+            return PALETTE[speakerColorIndex(label)] || PALETTE[0];
+        }
+
+        function nextSuggestedSpeaker(currentLabel) {
+            const m = String(currentLabel || "").match(/\d+/);
+            if (m) {
+                const nextNum = (parseInt(m[0], 10) % 5) + 1;
+                return `Pembicara ${nextNum}`;
+            }
+            return currentLabel === "Pembicara 1" ? "Pembicara 2" : "Pembicara 1";
+        }
+
+        function getEffectiveDuration() {
+            let maxEnd = audioDuration || 0;
+            if (audioEl && isFinite(audioEl.duration) && audioEl.duration > 0) {
+                maxEnd = Math.max(maxEnd, audioEl.duration);
+            }
+            for (const s of segments) {
+                const e = Number(s.end_time) || 0;
+                if (e > maxEnd) maxEnd = e;
+            }
+            return maxEnd > 0 ? maxEnd : 1;
+        }
+
+        function findSegmentAtTime(t) {
+            for (let i = 0; i < segments.length; i++) {
+                const s = segments[i];
+                const start = Number(s.start_time) || 0;
+                const end = Number(s.end_time) || 0;
+                if (t >= start && t < end) return i;
+            }
+            // Edge case: tepat di batas akhir segmen terakhir
+            for (let i = segments.length - 1; i >= 0; i--) {
+                const s = segments[i];
+                const start = Number(s.start_time) || 0;
+                const end = Number(s.end_time) || 0;
+                if (end > start && Math.abs(t - end) <= 0.08) return i;
+            }
+            return -1;
+        }
+
+        function renderLegends() {
+            const labels = getAllLabels();
+            const displayLabels = labels.length ? labels : ["Pembicara 1", "Pembicara 2"];
+            const html = displayLabels.map(lbl => {
+                const c = speakerColor(lbl);
+                const role = PETA_PERAN[lbl] ? ` (${PETA_PERAN[lbl]})` : "";
+                return `<span class="legend-pill" style="background:${c.bg};color:${c.text};border-color:${c.border}">
+                    <span class="legend-dot" style="background:${c.bar}"></span>${escapeHtml(lbl + role)}
+                </span>`;
+            }).join("");
+            for (const item of canvases) {
+                if (item.legend) item.legend.innerHTML = html;
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function drawAllWaveforms() {
+            const totalDur = getEffectiveDuration();
+            const curTime = audioEl ? (audioEl.currentTime || 0) : 0;
+
+            for (const item of canvases) {
+                const canvas = item.canvas;
+                const rect = canvas.getBoundingClientRect();
+                if (!rect.width || !rect.height) continue;
+                const dpr = window.devicePixelRatio || 1;
+                const w = Math.floor(rect.width);
+                const h = Math.floor(rect.height);
+                if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+                    canvas.width = Math.floor(w * dpr);
+                    canvas.height = Math.floor(h * dpr);
+                }
+                const ctx = canvas.getContext("2d");
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, w, h);
+
+                const stripH = item.mini ? 12 : 16;
+                const waveH = h - stripH - 6;
+
+                // 1. Latar segmen pembicara tipis pada area gelombang
+                for (const s of segments) {
+                    const st = Math.max(0, Number(s.start_time) || 0);
+                    const en = Math.min(totalDur, Number(s.end_time) || 0);
+                    if (en <= st) continue;
+                    const x0 = (st / totalDur) * w;
+                    const x1 = (en / totalDur) * w;
+                    const col = speakerColor(s.speaker_label);
+                    ctx.fillStyle = col.bg;
+                    ctx.fillRect(x0, 0, Math.max(1, x1 - x0), waveH);
+                }
+
+                // 2. Batang gelombang audio (berwarna sesuai pembicara per detik)
+                const numBars = waveformPeaks.length > 0 ? waveformPeaks.length : 180;
+                const barSlot = w / numBars;
+                const barW = Math.max(1.2, barSlot * 0.68);
+                for (let i = 0; i < numBars; i++) {
+                    const frac = (i + 0.5) / numBars;
+                    const barTime = frac * totalDur;
+                    const segIdx = findSegmentAtTime(barTime);
+                    const peak = waveformPeaks.length > 0
+                        ? waveformPeaks[i]
+                        : (0.22 + 0.5 * Math.abs(Math.sin(i * 0.37) * Math.cos(i * 0.13)));
+                    const barH = Math.max(3, peak * (waveH - 8));
+                    const x = i * barSlot + (barSlot - barW) / 2;
+                    const y = (waveH - barH) / 2;
+
+                    if (segIdx >= 0) {
+                        const col = speakerColor(segments[segIdx].speaker_label);
+                        ctx.fillStyle = barTime <= curTime ? col.accent : col.bar;
+                        ctx.globalAlpha = barTime <= curTime ? 1.0 : 0.72;
+                    } else {
+                        ctx.fillStyle = barTime <= curTime ? "#64748b" : "#cbd5e1";
+                        ctx.globalAlpha = 0.85;
+                    }
+                    ctx.beginPath();
+                    if (ctx.roundRect) {
+                        ctx.roundRect(x, y, barW, barH, 1.5);
+                    } else {
+                        ctx.rect(x, y, barW, barH);
+                    }
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1.0;
+
+                // 3. Garis pemisah tipis antara waveform & strip segmen
+                ctx.fillStyle = "rgba(0,0,0,0.06)";
+                ctx.fillRect(0, waveH + 2, w, 1);
+
+                // 4. Strip timeline blok warna pembicara di bawah waveform
+                const stripY = waveH + 5;
+                ctx.fillStyle = "#f1f5f9";
+                ctx.fillRect(0, stripY, w, stripH);
+
+                for (const s of segments) {
+                    const st = Math.max(0, Number(s.start_time) || 0);
+                    const en = Math.min(totalDur, Number(s.end_time) || 0);
+                    if (en <= st) continue;
+                    const x0 = (st / totalDur) * w;
+                    const x1 = (en / totalDur) * w;
+                    const segW = Math.max(2, x1 - x0);
+                    const col = speakerColor(s.speaker_label);
+
+                    ctx.fillStyle = col.bar;
+                    ctx.fillRect(x0, stripY, segW, stripH);
+
+                    // Garis pembatas putih tipis antar pergantian pembicara
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(x0, stripY, 1, stripH);
+
+                    if (!item.mini && segW > 52) {
+                        ctx.fillStyle = "#ffffff";
+                        ctx.font = "600 10px Inter, system-ui, sans-serif";
+                        ctx.textBaseline = "middle";
+                        const labelShort = String(s.speaker_label || "").replace("Pembicara ", "P");
+                        ctx.fillText(labelShort, x0 + 5, stripY + stripH / 2, segW - 8);
+                    }
+                }
+
+                // 5. Playhead (garis vertikal bergerak mengikuti detik audio)
+                const playX = Math.max(0, Math.min(w, (curTime / totalDur) * w));
+                ctx.fillStyle = "#1d1d1f";
+                ctx.fillRect(playX - 1, 0, 2, h);
+                ctx.beginPath();
+                ctx.arc(playX, 5, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+
+                if (item.timeEl) {
+                    item.timeEl.textContent = `${formatTime(curTime)} / ${formatTime(totalDur)}`;
+                }
+            }
+        }
+
+        function updateActivePlayIndicator() {
+            const curTime = audioEl ? (audioEl.currentTime || 0) : 0;
+            const isPlaying = audioEl ? !audioEl.paused : false;
+            const newIdx = (isPlaying || curTime > 0) ? findSegmentAtTime(curTime) : -1;
+
+            if (newIdx !== activeRowIdx) {
+                const rows = tbody ? tbody.querySelectorAll("tr.seg-row") : [];
+                if (activeRowIdx >= 0 && rows[activeRowIdx]) {
+                    rows[activeRowIdx].classList.remove("seg-row-active");
+                    const oldBtn = rows[activeRowIdx].querySelector(".play-ind-btn");
+                    if (oldBtn) oldBtn.innerHTML = "&#9654;";
+                }
+                activeRowIdx = newIdx;
+                if (activeRowIdx >= 0 && rows[activeRowIdx]) {
+                    rows[activeRowIdx].classList.add("seg-row-active");
+                    const newBtn = rows[activeRowIdx].querySelector(".play-ind-btn");
+                    if (newBtn) newBtn.innerHTML = isPlaying ? "&#9654;" : "&#9654;";
+                }
+            }
+
+            if (tbody && activeRowIdx >= 0) {
+                const activeRow = tbody.querySelectorAll("tr.seg-row")[activeRowIdx];
+                if (activeRow) {
+                    const btn = activeRow.querySelector(".play-ind-btn");
+                    if (btn) {
+                        btn.innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
+                        btn.title = isPlaying
+                            ? "Sedang berbunyi (klik untuk jeda)"
+                            : "Posisi aktif (klik untuk lanjutkan)";
+                    }
+                }
+            }
+
+            if (miniPlayIcon && miniPlayLabel) {
+                miniPlayIcon.innerHTML = isPlaying ? "&#10074;&#10074;" : "&#9654;";
+                miniPlayLabel.textContent = isPlaying ? "Jeda Audio" : "Putar Audio";
+            }
+
+            if (activeSegInfo) {
+                if (activeRowIdx >= 0 && segments[activeRowIdx]) {
+                    const s = segments[activeRowIdx];
+                    const c = speakerColor(s.speaker_label);
+                    activeSegInfo.innerHTML = `Sedang aktif: <span class="spk-pill-inline" style="background:${c.bg};color:${c.text};border-color:${c.border}"><span class="legend-dot" style="background:${c.bar}"></span>${escapeHtml(s.speaker_label)} (${Number(s.start_time).toFixed(1)}s–${Number(s.end_time).toFixed(1)}s)</span>`;
+                } else {
+                    activeSegInfo.textContent = isPlaying ? "Memutar rekaman (jeda antar segmen)..." : "Siap memutar rekaman";
+                }
+            }
+        }
+
+        function startAnimLoop() {
+            if (rafId !== null) return;
+            function step() {
+                drawAllWaveforms();
+                updateActivePlayIndicator();
+                if (audioEl && !audioEl.paused) {
+                    rafId = requestAnimationFrame(step);
+                } else {
+                    rafId = null;
+                }
+            }
+            rafId = requestAnimationFrame(step);
+        }
+
+        function applyRowColorStyle(tr, label) {
+            const c = speakerColor(label);
+            tr.style.setProperty("--spk-accent", c.accent);
+            tr.style.setProperty("--spk-bar", c.bar);
+            tr.style.setProperty("--spk-text", c.text);
+            tr.style.setProperty("--spk-bg", c.bg);
+            tr.style.setProperty("--spk-border", c.border);
+        }
+
+        function buildSpeakerOptions(currentLabel) {
+            const list = [...OPSI_STANDAR];
+            if (currentLabel && !list.includes(currentLabel)) {
+                list.unshift(currentLabel);
+            }
+            return list.map(lbl => {
+                const role = PETA_PERAN[lbl] ? ` (${PETA_PERAN[lbl]})` : "";
+                const sel = lbl === currentLabel ? "selected" : "";
+                return `<option value="${escapeHtml(lbl)}" ${sel}>${escapeHtml(lbl + role)}</option>`;
+            }).join("");
+        }
+
+        function renderTable() {
+            if (!tbody) return;
+            tbody.innerHTML = "";
+            activeRowIdx = -1;
+
+            if (segments.length === 0) {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `<td colspan="5" style="text-align:center;color:var(--redup);padding:1.2rem">
+                    Belum ada segmen. Klik <strong>+ Tambah Segmen</strong> untuk menambahkan baris baru.
+                </td>`;
+                tbody.appendChild(tr);
+                renderLegends();
+                drawAllWaveforms();
+                return;
+            }
+
+            segments.forEach((seg, idx) => {
+                const tr = document.createElement("tr");
+                tr.className = "seg-row";
+                tr.dataset.index = String(idx);
+                applyRowColorStyle(tr, seg.speaker_label);
+
+                const startVal = (Number(seg.start_time) || 0).toFixed(1);
+                const endVal = (Number(seg.end_time) || 0).toFixed(1);
+
+                tr.innerHTML = `
+                    <td style="text-align:center">
+                        <button type="button" class="play-ind-btn" data-action="play" title="Putar dari detik ${startVal}s" aria-label="Putar segmen ${idx + 1}">&#9654;</button>
+                    </td>
+                    <td>
+                        <div class="time-range-wrap">
+                            <input type="number" step="0.1" min="0" class="time-input" data-field="start_time" value="${startVal}" aria-label="Waktu mulai detik">
+                            <span class="time-sep">&ndash;</span>
+                            <input type="number" step="0.1" min="0" class="time-input" data-field="end_time" value="${endVal}" aria-label="Waktu selesai detik">
+                        </div>
+                    </td>
+                    <td>
+                        <div class="spk-select-wrap">
+                            <span class="spk-color-dot"></span>
+                            <select class="spk-select" data-field="speaker_label" aria-label="Pilih pembicara">
+                                ${buildSpeakerOptions(seg.speaker_label)}
+                            </select>
+                        </div>
+                    </td>
+                    <td>
+                        <input type="text" class="seg-text-input" data-field="text" value="${escapeHtml(seg.text)}" placeholder="Ketik transkrip atau klik Deteksi...">
+                    </td>
+                    <td>
+                        <div class="seg-row-actions">
+                            <button type="button" class="btn-seg-act btn-deteksi" data-action="deteksi" ${ADA_BERKAS_AUDIO ? "" : "disabled"} title="${ADA_BERKAS_AUDIO ? "Transkrip ulang otomatis hanya pada rentang detik ini" : "Berkas rekaman tidak tersedia di server"}">
+                                Deteksi
+                            </button>
+                            <button type="button" class="btn-seg-act btn-split" data-action="split" title="Pecah segmen ini menjadi 2 baris">
+                                Split
+                            </button>
+                            <button type="button" class="btn-seg-act btn-hapus-seg" data-action="hapus" title="Hapus baris segmen ini" aria-label="Hapus segmen">&times;</button>
+                        </div>
+                    </td>
+                `;
+
+                // Event input rentang waktu
+                const startInput = tr.querySelector('[data-field="start_time"]');
+                const endInput = tr.querySelector('[data-field="end_time"]');
+                const spkSelect = tr.querySelector('[data-field="speaker_label"]');
+                const textInput = tr.querySelector('[data-field="text"]');
+
+                startInput.addEventListener("input", () => {
+                    const v = parseFloat(startInput.value);
+                    if (!isNaN(v) && v >= 0) {
+                        segments[idx].start_time = Math.round(v * 100) / 100;
+                        drawAllWaveforms();
+                        updateActivePlayIndicator();
+                    }
+                });
+
+                endInput.addEventListener("input", () => {
+                    const v = parseFloat(endInput.value);
+                    if (!isNaN(v) && v >= 0) {
+                        segments[idx].end_time = Math.round(v * 100) / 100;
+                        drawAllWaveforms();
+                        updateActivePlayIndicator();
+                    }
+                });
+
+                spkSelect.addEventListener("change", () => {
+                    segments[idx].speaker_label = spkSelect.value;
+                    applyRowColorStyle(tr, spkSelect.value);
+                    renderLegends();
+                    drawAllWaveforms();
+                    updateActivePlayIndicator();
+                });
+
+                textInput.addEventListener("input", () => {
+                    segments[idx].text = textInput.value;
+                });
+
+                // Tombol Play pada sisi kiri baris
+                tr.querySelector('[data-action="play"]').addEventListener("click", () => {
+                    if (!audioEl) {
+                        showStatus("Berkas rekaman tidak tersedia untuk diputar.", "err");
+                        return;
+                    }
+                    const targetStart = Math.max(0, Number(segments[idx].start_time) || 0);
+                    if (activeRowIdx === idx && !audioEl.paused) {
+                        audioEl.pause();
+                    } else {
+                        audioEl.currentTime = targetStart;
+                        audioEl.play().catch(() => {});
+                        startAnimLoop();
+                    }
+                    updateActivePlayIndicator();
+                });
+
+                // Tombol Split (Memecah Segmen menjadi 2)
+                tr.querySelector('[data-action="split"]').addEventListener("click", () => {
+                    const st = Number(segments[idx].start_time) || 0;
+                    const en = Number(segments[idx].end_time) || (st + 2.0);
+                    if (en - st < 0.2) {
+                        showStatus("Durasi segmen terlalu pendek untuk dipecah (minimal 0.2 detik).", "err");
+                        return;
+                    }
+                    let splitAt = Math.round(((st + en) / 2) * 10) / 10;
+                    if (audioEl) {
+                        const ct = audioEl.currentTime || 0;
+                        if (ct > st + 0.15 && ct < en - 0.15) {
+                            splitAt = Math.round(ct * 10) / 10;
+                        }
+                    }
+                    if (splitAt <= st || splitAt >= en) {
+                        splitAt = Math.round(((st + en) / 2) * 100) / 100;
+                    }
+
+                    const spkLama = segments[idx].speaker_label || "Pembicara 1";
+                    const spkBaru = nextSuggestedSpeaker(spkLama);
+                    segments[idx].end_time = splitAt;
+                    segments.splice(idx + 1, 0, {
+                        id_segment: null,
+                        speaker_label: spkBaru,
+                        role: PETA_PERAN[spkBaru] || "",
+                        start_time: splitAt,
+                        end_time: en,
+                        text: "",
+                    });
+                    renderTable();
+                    showStatus(`Segmen dipecah di detik ${splitAt.toFixed(1)}s. Klik "Deteksi" pada masing-masing baris untuk transkrip otomatis.`, "ok");
+                });
+
+                // Tombol Deteksi (Transkrip Ulang Parsial via Whisper)
+                const btnDeteksi = tr.querySelector('[data-action="deteksi"]');
+                btnDeteksi.addEventListener("click", async () => {
+                    const st = parseFloat(startInput.value);
+                    const en = parseFloat(endInput.value);
+                    if (isNaN(st) || isNaN(en) || en <= st) {
+                        showStatus("Rentang waktu tidak valid: waktu selesai harus lebih besar dari waktu mulai.", "err");
+                        return;
+                    }
+                    const labelAsli = btnDeteksi.textContent;
+                    btnDeteksi.disabled = true;
+                    btnDeteksi.textContent = "Mendeteksi...";
+                    showStatus(`Mentranskrip ulang detik ${st.toFixed(1)}s – ${en.toFixed(1)}s dengan Whisper...`, "info");
+                    try {
+                        const resp = await fetch(`/histori-content/${ID_AUDIO}/deteksi-segmen`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ start_time: st, end_time: en }),
+                        });
+                        const data = await resp.json();
+                        if (!resp.ok) {
+                            throw new Error(data.detail || "Gagal mendeteksi segmen.");
+                        }
+                        segments[idx].text = data.teks || "";
+                        textInput.value = segments[idx].text;
+                        showStatus(
+                            segments[idx].text
+                                ? `Deteksi selesai (${st.toFixed(1)}s–${en.toFixed(1)}s). Jangan lupa klik Simpan perubahan segmen.`
+                                : `Tidak terdengar ucapan pada rentang ${st.toFixed(1)}s–${en.toFixed(1)}s.`,
+                            "ok"
+                        );
+                    } catch (err) {
+                        showStatus(err.message || "Deteksi parsial gagal.", "err");
+                    } finally {
+                        btnDeteksi.disabled = !ADA_BERKAS_AUDIO;
+                        btnDeteksi.textContent = labelAsli;
+                    }
+                });
+
+                // Tombol Hapus Baris
+                tr.querySelector('[data-action="hapus"]').addEventListener("click", () => {
+                    segments.splice(idx, 1);
+                    renderTable();
+                    showStatus("Baris segmen dihapus (klik Simpan perubahan segmen untuk menyimpan).", "info");
+                });
+
+                tbody.appendChild(tr);
+            });
+
+            renderLegends();
+            drawAllWaveforms();
+            updateActivePlayIndicator();
+        }
+
+        // Tambah Segmen Baru
+        if (btnTambah) {
+            btnTambah.addEventListener("click", () => {
+                const dur = getEffectiveDuration();
+                let startBaru = 0;
+                if (audioEl && audioEl.currentTime > 0) {
+                    startBaru = Math.round(audioEl.currentTime * 10) / 10;
+                } else if (segments.length > 0) {
+                    startBaru = Math.round((Number(segments[segments.length - 1].end_time) || 0) * 10) / 10;
+                }
+                const endBaru = Math.round(Math.min(dur > startBaru ? dur : startBaru + 2.0, startBaru + 2.0) * 10) / 10;
+                const lastSpk = segments.length > 0 ? segments[segments.length - 1].speaker_label : "Pembicara 1";
+                const spkBaru = segments.length > 0 ? nextSuggestedSpeaker(lastSpk) : "Pembicara 1";
+
+                segments.push({
+                    id_segment: null,
+                    speaker_label: spkBaru,
+                    role: PETA_PERAN[spkBaru] || "",
+                    start_time: startBaru,
+                    end_time: Math.max(startBaru + 0.5, endBaru),
+                    text: "",
+                });
+                renderTable();
+                showStatus("Baris segmen baru ditambahkan. Atur rentang waktu lalu klik Deteksi untuk transkrip otomatis.", "ok");
+            });
+        }
+
+        // Urutkan Segmen menurut Waktu Mulai
+        if (btnUrutkan) {
+            btnUrutkan.addEventListener("click", () => {
+                segments.sort((a, b) => (Number(a.start_time) || 0) - (Number(b.start_time) || 0));
+                renderTable();
+                showStatus("Segmen telah diurutkan berdasarkan waktu mulai.", "ok");
+            });
+        }
+
+        // Submit form: serialisasi seluruh segmen ke JSON
+        if (formSegmen) {
+            formSegmen.addEventListener("submit", () => {
+                const payload = segments.map(s => ({
+                    speaker_label: (s.speaker_label || "Pembicara 1").trim(),
+                    start_time: Math.max(0, Number(s.start_time) || 0),
+                    end_time: Math.max(0, Number(s.end_time) || 0),
+                    text: String(s.text || "").trim(),
+                }));
+                segJsonInput.value = JSON.stringify(payload);
+            });
+        }
+
+        // Kontrol Mini Play Button
+        if (btnMiniPlay && audioEl) {
+            btnMiniPlay.addEventListener("click", () => {
+                if (audioEl.paused) {
+                    audioEl.play().catch(() => {});
+                    startAnimLoop();
+                } else {
+                    audioEl.pause();
+                }
+                updateActivePlayIndicator();
+            });
+        }
+
+        // Interaksi Klik & Hover pada Waveform Canvas
+        for (const item of canvases) {
+            item.wrap.addEventListener("click", (e) => {
+                if (!audioEl) return;
+                const rect = item.canvas.getBoundingClientRect();
+                const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const targetTime = frac * getEffectiveDuration();
+                audioEl.currentTime = targetTime;
+                drawAllWaveforms();
+                updateActivePlayIndicator();
+            });
+
+            item.wrap.addEventListener("mousemove", (e) => {
+                const rect = item.canvas.getBoundingClientRect();
+                const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+                const frac = x / rect.width;
+                const t = frac * getEffectiveDuration();
+                const segIdx = findSegmentAtTime(t);
+                const spkLabel = segIdx >= 0 ? ` · ${segments[segIdx].speaker_label}` : "";
+                item.tooltip.textContent = `${formatTime(t)}${spkLabel}`;
+                item.tooltip.style.left = `${Math.max(46, Math.min(rect.width - 46, x))}px`;
+                item.tooltip.style.opacity = "1";
+            });
+
+            item.wrap.addEventListener("mouseleave", () => {
+                item.tooltip.style.opacity = "0";
+            });
+        }
+
+        // Sinkronisasi event elemen <audio>
+        if (audioEl) {
+            audioEl.addEventListener("play", () => {
+                startAnimLoop();
+                updateActivePlayIndicator();
+            });
+            audioEl.addEventListener("pause", () => {
+                drawAllWaveforms();
+                updateActivePlayIndicator();
+            });
+            audioEl.addEventListener("seeked", () => {
+                drawAllWaveforms();
+                updateActivePlayIndicator();
+            });
+            audioEl.addEventListener("timeupdate", () => {
+                drawAllWaveforms();
+                updateActivePlayIndicator();
+            });
+            audioEl.addEventListener("loadedmetadata", () => {
+                if (isFinite(audioEl.duration) && audioEl.duration > 0) {
+                    audioDuration = audioEl.duration;
+                }
+                drawAllWaveforms();
+            });
+            audioEl.addEventListener("ended", () => {
+                drawAllWaveforms();
+                updateActivePlayIndicator();
+            });
+        }
+
+        window.addEventListener("resize", () => {
+            drawAllWaveforms();
+        });
+        if (typeof ResizeObserver !== "undefined") {
+            const ro = new ResizeObserver(() => drawAllWaveforms());
+            for (const item of canvases) {
+                ro.observe(item.wrap);
+            }
+        }
+
+        // Muat data peaks waveform dari backend
+        if (ADA_BERKAS_AUDIO) {
+            fetch(`/histori/waveform/${ID_AUDIO}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (data && Array.isArray(data.peaks)) {
+                        waveformPeaks = data.peaks;
+                    }
+                    if (data && Number(data.duration) > 0 && !audioDuration) {
+                        audioDuration = Number(data.duration);
+                    }
+                    drawAllWaveforms();
+                })
+                .catch(() => {
+                    drawAllWaveforms();
+                });
+        }
+
+        // Warnai badge pembicara di tabel Peran Pembicara agar selaras dengan waveform
+        document.querySelectorAll("[data-spk-pill]").forEach(el => {
+            const c = speakerColor(el.getAttribute("data-spk-pill"));
+            el.style.background = c.bg;
+            el.style.color = c.text;
+            el.style.borderColor = c.border;
+            const dot = el.querySelector(".legend-dot");
+            if (dot) dot.style.background = c.bar;
+        });
+
+        renderTable();
+    })();
+    </script>
 </body>
+
 </html>

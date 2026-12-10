@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Sistem Evaluasi Respons Lisan</title>
+    <title>Dashboard &mdash; SPEKTRA &middot; Sistem Evaluasi Respons Lisan</title>
     <style>
         {% include "_tokens.css" %}
         {% include "_shell.css" %}
@@ -14,59 +15,69 @@
         }
 
         .sapaan {
-            margin: 0 0 2rem;
+            margin: 0 0 1.8rem;
         }
+
         .sapaan h2 {
             font-family: var(--f-display);
             font-weight: 700;
-            font-size: 1.6rem;
+            font-size: 1.55rem;
             letter-spacing: -0.025em;
-            margin: 0 0 0.35rem;
+            margin: 0 0 0.3rem;
             color: var(--tinta);
         }
+
         .sapaan p {
             margin: 0;
             color: var(--redup);
-            font-size: 0.92rem;
+            font-size: 0.9rem;
+        }
+
+        .section-label {
+            font-family: var(--f-body);
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--redup);
+            letter-spacing: -0.005em;
+            margin: 0 0 0.75rem;
         }
 
         /* ---------- Kartu Statistik (Apple Metrics) ---------- */
         .info-cards {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1.1rem;
+            gap: 1rem;
             margin-bottom: 2.2rem;
         }
+
         .info-card {
             background: var(--kartu);
             border: 1px solid var(--garis);
             border-radius: var(--radius-md);
-            padding: 1.25rem 1.4rem;
+            padding: 1.2rem 1.35rem;
             box-shadow: var(--bayang);
-            transition: border-color 0.15s ease;
         }
-        .info-card:hover {
-            border-color: var(--garis-tegas);
-        }
+
         .info-card h3 {
-            margin: 0 0 0.65rem;
+            margin: 0 0 0.55rem;
             font-family: var(--f-body);
             font-size: 0.82rem;
             font-weight: 500;
             color: var(--redup);
-            letter-spacing: -0.01em;
-            text-transform: none;
+            letter-spacing: -0.005em;
         }
+
         .info-card .value {
             font-family: var(--f-display);
-            font-size: 2.1rem;
+            font-size: 2rem;
             font-weight: 700;
-            letter-spacing: -0.035em;
+            letter-spacing: -0.03em;
             color: var(--tinta);
             margin: 0;
-            line-height: 1.1;
+            line-height: 1.15;
             font-variant-numeric: tabular-nums;
         }
+
         .info-card .value small {
             font-size: 0.88rem;
             font-weight: 500;
@@ -74,135 +85,150 @@
             letter-spacing: normal;
         }
 
-        /* ---------- Kartu Modul ---------- */
+        /* ---------- Kartu Ruang Kerja (Apple HIG Action Cards) ---------- */
         .module-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 1.2rem;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 1.1rem;
         }
+
         .module-card {
             position: relative;
             background: var(--kartu);
             border: 1px solid var(--garis);
             border-radius: var(--radius-lg);
-            padding: 1.6rem 1.6rem 1.4rem;
+            padding: 1.45rem 1.5rem 1.35rem;
             box-shadow: var(--bayang);
             display: flex;
             flex-direction: column;
             text-decoration: none;
             color: inherit;
-            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
         }
+
         .module-card:hover {
-            transform: translateY(-2px);
             box-shadow: var(--bayang-besar);
-            border-color: rgba(0, 113, 227, 0.25);
+            border-color: var(--garis-tegas);
         }
+
+        .module-card:focus-visible {
+            outline: none;
+            box-shadow: var(--fokus-ring);
+        }
+
         .module-card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             margin-bottom: 1rem;
         }
+
         .module-icon-wrap {
-            width: 42px;
-            height: 42px;
-            border-radius: var(--radius-sm);
-            background: rgba(0, 113, 227, 0.08);
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            background: var(--pinus-muda);
             color: var(--pinus);
             display: flex;
             align-items: center;
             justify-content: center;
         }
-        .module-card:nth-child(2) .module-icon-wrap {
-            background: rgba(245, 99, 0, 0.08);
-            color: var(--amber);
-        }
-        .module-card:nth-child(3) .module-icon-wrap {
-            background: rgba(52, 199, 89, 0.12);
-            color: var(--hijau-ok);
-        }
+
         .module-icon-wrap svg {
-            width: 22px;
-            height: 22px;
+            width: 20px;
+            height: 20px;
             stroke: currentColor;
+            fill: none;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .module-chevron {
+            width: 18px;
+            height: 18px;
+            stroke: var(--redup);
             fill: none;
             stroke-width: 2;
             stroke-linecap: round;
             stroke-linejoin: round;
+            transition: transform 0.15s ease, stroke 0.15s ease;
         }
-        .module-badge {
-            font-size: 0.72rem;
-            font-weight: 600;
-            color: var(--redup);
-            background: rgba(0, 0, 0, 0.04);
-            padding: 3px 8px;
-            border-radius: 6px;
-            letter-spacing: 0.02em;
+
+        .module-card:hover .module-chevron {
+            transform: translateX(2px);
+            stroke: var(--pinus);
         }
+
         .module-card h2 {
             font-family: var(--f-display);
             font-weight: 600;
-            font-size: 1.15rem;
+            font-size: 1.1rem;
             letter-spacing: -0.015em;
-            margin: 0 0 0.45rem;
+            margin: 0 0 0.4rem;
             color: var(--tinta);
         }
+
         .module-card p {
-            margin: 0 0 1.4rem;
+            margin: 0 0 1.2rem;
             line-height: 1.55;
             color: var(--redup-tua);
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             flex-grow: 1;
         }
-        .module-card .buka {
-            font-weight: 600;
-            font-size: 0.88rem;
-            color: var(--pinus);
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .module-card .buka svg {
-            width: 15px;
-            height: 15px;
-            stroke: currentColor;
-            fill: none;
-            stroke-width: 2;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            transition: transform 0.18s ease;
-        }
-        .module-card:hover .buka svg {
-            transform: translateX(3px);
+
+        .module-meta {
+            font-family: var(--f-mono);
+            font-size: 0.75rem;
+            color: var(--redup);
+            padding-top: 0.85rem;
+            border-top: 1px solid var(--garis);
         }
     </style>
 </head>
+
 <body>
     <aside class="sidebar">
         <div class="logo">
             <div class="logo-icon-wrap">
                 <span class="gelombang" aria-hidden="true">
-                    <i style="--t:.4"></i><i style="--t:.8"></i><i style="--t:1"></i><i style="--t:.55"></i><i style="--t:.75"></i>
+                    <i style="--t:.4"></i><i style="--t:.8"></i><i style="--t:1"></i><i style="--t:.55"></i><i
+                        style="--t:.75"></i>
                 </span>
             </div>
-            <div class="nama">Evaluasi Lisan<small>ASR &middot; Rubrik LLM</small></div>
+            <div class="nama">SPEKTRA<small>Evaluasi Respons Lisan</small></div>
         </div>
         <nav class="sidebar-nav">
             <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
                 Dashboard
             </a>
             <a href="/app/analisis" class="{{ 'active' if active_page == 'analisis' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
                 Analisis Audio
             </a>
             <a href="/app/histori" class="{{ 'active' if active_page == 'histori' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
                 Histori
             </a>
             <a href="/app/nilai" class="{{ 'active' if active_page == 'nilai' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
                 Penilaian
             </a>
         </nav>
@@ -217,7 +243,10 @@
 
     <div class="main-wrapper">
         <header class="header">
-            <h1>Dashboard</h1>
+            <div>
+                <h1>Dashboard</h1>
+                <div class="sub-header-desc">Sistem Penilaian &amp; Transkripsi Respons Audio</div>
+            </div>
             <form class="logout-form" action="/logout" method="post">
                 <button type="submit">Keluar</button>
             </form>
@@ -226,9 +255,10 @@
         <main class="content">
             <div class="sapaan">
                 <h2>Selamat datang, {{ user.username }}</h2>
-                <p>Ringkasan seluruh proses evaluasi respons lisan Anda.</p>
+                <p>Ringkasan aktivitas transkripsi dan evaluasi respons lisan siswa Anda.</p>
             </div>
 
+            <h3 class="section-label">Ringkasan Sesi</h3>
             <section class="info-cards">
                 <div class="info-card">
                     <h3>Audio Diproses</h3>
@@ -248,52 +278,72 @@
                     <p class="value"><small>skala tercampur ({{ stat.skala | join(' dan ') }})</small></p>
                     {% elif stat.rata_skor is not none %}
                     <p class="value">{{ "%.2f" | format(stat.rata_skor) }}
-                        <small>/ {{ stat.skala[0] }}</small></p>
+                        <small>/ {{ stat.skala[0] }}</small>
+                    </p>
                     {% else %}
                     <p class="value"><small>belum ada</small></p>
                     {% endif %}
                 </div>
             </section>
 
+            <h3 class="section-label">Ruang Kerja</h3>
             <section class="module-grid">
                 <a class="module-card" href="/app/analisis">
                     <div class="module-card-header">
                         <div class="module-icon-wrap">
-                            <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                <line x1="12" y1="19" x2="12" y2="23"></line>
+                                <line x1="8" y1="23" x2="16" y2="23"></line>
+                            </svg>
                         </div>
-                        <span class="module-badge">Modul 01</span>
+                        <svg class="module-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
                     </div>
                     <h2>Analisis Audio</h2>
-                    <p>Unggah atau rekam respons lisan siswa. Sistem mentranskripsi,
-                       memisahkan pembicara, lalu menilai jawaban berdasarkan rubrik.</p>
-                    <span class="buka">Buka modul <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+                    <p>Unggah atau rekam respons lisan siswa untuk transkripsi otomatis,
+                        pemisahan pembicara, dan evaluasi berbasis rubrik.</p>
+                    <span class="module-meta">Whisper Medium &middot; Pyannote 3.1 &middot; LLM</span>
                 </a>
                 <a class="module-card" href="/app/histori">
                     <div class="module-card-header">
                         <div class="module-icon-wrap">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
                         </div>
-                        <span class="module-badge">Modul 02</span>
+                        <svg class="module-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
                     </div>
                     <h2>Histori &amp; Arsip</h2>
-                    <p>Seluruh proses yang pernah dijalankan: transkrip, dialog per
-                       pembicara, dan hasil penilaiannya tersimpan di sini.</p>
-                    <span class="buka">Lihat arsip <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+                    <p>Tinjau kembali rekaman suara, audit transkrip, tetapkan peran
+                        pembicara, atau jalankan penilaian ulang.</p>
+                    <span class="module-meta">Arsip Rekaman &middot; Audit Transkrip</span>
                 </a>
                 <a class="module-card" href="/app/nilai">
                     <div class="module-card-header">
                         <div class="module-icon-wrap">
-                            <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M9 11l3 3L22 4"></path>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                            </svg>
                         </div>
-                        <span class="module-badge">Modul 03</span>
+                        <svg class="module-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
                     </div>
                     <h2>Penilaian &amp; Umpan Balik</h2>
-                    <p>Rekap skor rubrik per indikator beserta umpan balik naratif
-                       untuk setiap jawaban siswa yang dinilai.</p>
-                    <span class="buka">Lihat penilaian <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg></span>
+                    <p>Rekapitulasi skor rubrik pada empat indikator akademik beserta
+                        umpan balik naratif untuk setiap siswa.</p>
+                    <span class="module-meta">Relevansi &middot; Konsep &middot; Kelengkapan &middot; Koherensi</span>
                 </a>
             </section>
         </main>
     </div>
 </body>
+
 </html>

@@ -1,16 +1,25 @@
+import json
 import os
 import secrets
 
 import gradio as gr
 from fastapi import FastAPI, Request, Form, Depends
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 # Impor fungsi untuk membuat aplikasi Gradio dari app.py
-from app import create_unified_app, tema_modul, CSS_SELARAS
+from app import (
+    create_unified_app,
+    tema_modul,
+    CSS_SELARAS,
+    tentukan_pembicara_guru,
+    transkrip_parsial,
+    ekstrak_waveform_peaks,
+    SPEAKER_PALETTE,
+)
 from evaluator import evaluate_response, EvaluationError
-from text_preprocessing import susun_teks_pembicara
+from text_preprocessing import susun_teks_pembicara, daftar_pembicara
 import database as db
 from session import sesi_aktif
 
@@ -95,7 +104,7 @@ async def show_app(request: Request, app_name: str, user: User = Depends(get_cur
         # __theme=light memaksa Gradio tampil terang. Tanpa ini Gradio
         # mengikuti preferensi sistem; pada mode gelap modul menjadi hitam
         # dan bertabrakan dengan shell aplikasi yang terang.
-        "analisis": {"title": "Modul Analisis Audio", "iframe_src": "/gradio/analisis?__theme=light"},
+        "analisis": {"title": "Analisis Audio", "iframe_src": "/gradio/analisis?__theme=light"},
         "histori": {"title": "Histori & Arsip", "iframe_src": "/histori-content"},
         "nilai": {"title": "Penilaian & Umpan Balik", "iframe_src": "/nilai-content"},
     }
@@ -120,6 +129,40 @@ async def history_page_content(request: Request, user: User = Depends(get_curren
     return templates.TemplateResponse(request, "histori.html", {"histori": histori})
 
 
+def _konteks_detail(detail, pesan_galat=None):
+    """Menyusun konteks templat histori_detail termasuk data segmen JSON untuk editor interaktif."""
+    segmen_list = []
+    for s in (detail.get("segmen") or []):
+        segmen_list.append({
+            "id_segment": s["id_segment"],
+            "speaker_label": s["speaker_label"] or "Pembicara 1",
+            "role": s["role"] or "",
+            "start_time": round(float(s["start_time"] or 0.0), 2),
+            "end_time": round(float(s["end_time"] or 0.0), 2),
+            "text": s["text"] or "",
+        })
+    peta_peran = {
+        p["speaker_label"]: p["role"]
+        for p in (detail.get("pembicara") or [])
+        if p["role"]
+    }
+    ada_berkas = bool(
+        detail.get("audio")
+        and detail["audio"]["filepath"]
+        and os.path.exists(detail["audio"]["filepath"])
+    )
+    konteks = {
+        "detail": detail,
+        "segmen_json_awal": json.dumps(segmen_list, ensure_ascii=False),
+        "peta_peran_json": json.dumps(peta_peran, ensure_ascii=False),
+        "palet_pembicara_json": json.dumps(SPEAKER_PALETTE, ensure_ascii=False),
+        "ada_berkas_audio": ada_berkas,
+    }
+    if pesan_galat:
+        konteks["pesan_galat"] = pesan_galat
+    return konteks
+
+
 @app.get("/histori-content/{id_audio}", response_class=HTMLResponse)
 async def history_detail_content(request: Request, id_audio: int, user: User = Depends(get_current_user)):
     if not user:
@@ -129,7 +172,7 @@ async def history_detail_content(request: Request, id_audio: int, user: User = D
     detail = db.ambil_detail_audio(id_audio, user.id_user)
     if detail is None:
         return HTMLResponse("Data tidak ditemukan.", status_code=404)
-    return templates.TemplateResponse(request, "histori_detail.html", {"detail": detail})
+    return templates.TemplateResponse(request, "histori_detail.html", _konteks_detail(detail))
 
 
 @app.get("/histori/audio/{id_audio}")
@@ -213,6 +256,129 @@ async def histori_peran(
     return RedirectResponse(url=f"/histori-content/{id_audio}", status_code=303)
 
 
+@app.get("/histori/waveform/{id_audio}")
+def histori_waveform(id_audio: int, user: User = Depends(get_current_user)):
+    """Mengembalikan data puncak amplitudo audio (peaks) untuk visualisasi waveform berwarna."""
+    if not user:
+        return JSONResponse({"detail": "Akses ditolak."}, status_code=403)
+
+    detail = db.ambil_detail_audio(id_audio, user.id_user)
+    if detail is None:
+        return JSONResponse({"detail": "Data tidak ditemukan."}, status_code=404)
+
+    lokasi = detail["audio"]["filepath"]
+    if not lokasi or not os.path.exists(lokasi):
+        return JSONResponse({"peaks": [], "duration": detail["audio"]["duration"] or 0})
+
+    peaks = ekstrak_waveform_peaks(lokasi, jumlah_bar=240)
+    return JSONResponse({
+        "peaks": peaks,
+        "duration": detail["audio"]["duration"] or 0,
+    })
+
+
+class DeteksiSegmenRequest(BaseModel):
+    start_time: float
+    end_time: float
+
+
+# Ditulis `def`, bukan `async def`: transkripsi parsial memanggil Whisper
+# yang bersifat CPU/GPU-bound sehingga harus berjalan di threadpool FastAPI.
+@app.post("/histori-content/{id_audio}/deteksi-segmen")
+def histori_deteksi_segmen(
+    id_audio: int,
+    body: DeteksiSegmenRequest,
+    user: User = Depends(get_current_user),
+):
+    """Mentranskrip ulang rentang waktu tertentu saja [start_time, end_time] memakai Whisper."""
+    if not user:
+        return JSONResponse({"detail": "Akses ditolak."}, status_code=403)
+
+    detail = db.ambil_detail_audio(id_audio, user.id_user)
+    if detail is None:
+        return JSONResponse({"detail": "Data tidak ditemukan."}, status_code=404)
+
+    lokasi = detail["audio"]["filepath"]
+    if not lokasi or not os.path.exists(lokasi):
+        return JSONResponse(
+            {"detail": "Berkas rekaman tidak tersimpan di server sehingga tidak dapat dideteksi ulang."},
+            status_code=404,
+        )
+
+    try:
+        teks = transkrip_parsial(lokasi, body.start_time, body.end_time)
+    except ValueError as e:
+        return JSONResponse({"detail": str(e)}, status_code=400)
+    except Exception as e:
+        return JSONResponse(
+            {"detail": f"Deteksi transkrip parsial gagal: {type(e).__name__}: {e}"},
+            status_code=500,
+        )
+
+    return JSONResponse({
+        "teks": teks,
+        "start_time": round(float(body.start_time), 2),
+        "end_time": round(float(body.end_time), 2),
+    })
+
+
+@app.post("/histori-content/{id_audio}/segmen")
+async def histori_segmen(
+    request: Request, id_audio: int, user: User = Depends(get_current_user)
+):
+    """Menyimpan perubahan segmen dialog (pembicara, waktu mulai/selesai, teks, split, tambah, hapus).
+
+    Mendukung dua format:
+      1. `segmen_json` (JSON list lengkap dari editor interaktif: mendukung ubah waktu, split, tambah, hapus).
+      2. Medan formulir per baris segmen lama (`pembicara_<id>`, `teks_<id>`, `mulai_<id>`, `selesai_<id>`).
+    """
+    if not user:
+        return HTMLResponse("Akses ditolak.", status_code=403)
+
+    form = await request.form()
+    segmen_json_raw = form.get("segmen_json")
+    if segmen_json_raw is not None and str(segmen_json_raw).strip():
+        try:
+            daftar_segmen = json.loads(str(segmen_json_raw))
+        except Exception:
+            return HTMLResponse("Format data segmen tidak valid.", status_code=400)
+        if db.simpan_daftar_segmen_histori(id_audio, user.id_user, daftar_segmen) is False:
+            return HTMLResponse("Data tidak ditemukan.", status_code=404)
+        return RedirectResponse(url=f"/histori-content/{id_audio}#dialog-pembicara", status_code=303)
+
+    perubahan = {}
+    for kunci, nilai in form.items():
+        if kunci.startswith("pembicara_"):
+            try:
+                id_seg = int(kunci[len("pembicara_"):])
+            except ValueError:
+                continue
+            perubahan.setdefault(id_seg, {})["speaker_label"] = str(nilai).strip()
+        elif kunci.startswith("teks_"):
+            try:
+                id_seg = int(kunci[len("teks_"):])
+            except ValueError:
+                continue
+            perubahan.setdefault(id_seg, {})["text"] = str(nilai)
+        elif kunci.startswith("mulai_"):
+            try:
+                id_seg = int(kunci[len("mulai_"):])
+                perubahan.setdefault(id_seg, {})["start_time"] = float(nilai)
+            except ValueError:
+                continue
+        elif kunci.startswith("selesai_"):
+            try:
+                id_seg = int(kunci[len("selesai_"):])
+                perubahan.setdefault(id_seg, {})["end_time"] = float(nilai)
+            except ValueError:
+                continue
+
+    if db.perbarui_segmen_histori(id_audio, user.id_user, perubahan) is False:
+        return HTMLResponse("Data tidak ditemukan.", status_code=404)
+
+    return RedirectResponse(url=f"/histori-content/{id_audio}#dialog-pembicara", status_code=303)
+
+
 # Ditulis `def`, bukan `async def`: penilaian ulang memanggil LLM dan memblokir
 # selama puluhan detik. Pada rute async, blokade itu menghentikan seluruh
 # server; pada rute biasa FastAPI menjalankannya di threadpool.
@@ -250,6 +416,61 @@ def histori_nilai_ulang(
             "Penilaian ulang butuh topik/pertanyaan. Isi lebih dahulu lewat "
             "kotak Sunting di bawah, lalu ulangi.")
 
+    # id_speaker == 0 berarti "Semua Siswa Terpisah (Nilai Seluruh Siswa)"
+    if id_speaker == 0:
+        pembicara_list = detail["pembicara"] or []
+        ada_peran_siswa = any(p["role"] == db.PERAN_SISWA for p in pembicara_list)
+        if ada_peran_siswa:
+            target_speakers = [p for p in pembicara_list if p["role"] == db.PERAN_SISWA]
+        else:
+            # Gunakan deteksi otomatis guru jika peran belum ditetapkan manual
+            semua_segmen = [
+                {
+                    "pembicara": s["speaker_label"],
+                    "mulai": s["start_time"],
+                    "selesai": s["end_time"],
+                    "teks": s["text"],
+                }
+                for s in (detail["segmen"] or [])
+            ]
+            label_ada = daftar_pembicara(semua_segmen)
+            guru_label = tentukan_pembicara_guru(label_ada, semua_segmen, topik)
+            target_speakers = [
+                p for p in pembicara_list
+                if p["role"] != db.PERAN_GURU
+                and p["speaker_label"] != guru_label
+                and "guru" not in (p["speaker_label"] or "").lower()
+            ]
+            if not target_speakers:
+                target_speakers = [p for p in pembicara_list if p["role"] != db.PERAN_GURU] or pembicara_list
+
+        evaluasi_per_id_speaker = {}
+        galat_list = []
+        for p in target_speakers:
+            seg_p = db.teks_pembicara_tersimpan(id_audio, user.id_user, p["id_speaker"])
+            if not seg_p:
+                continue
+            teks_p = susun_teks_pembicara(seg_p, seg_p[0]["pembicara"])
+            if not teks_p:
+                continue
+            try:
+                evaluasi_per_id_speaker[p["id_speaker"]] = evaluate_response(topik, teks_p)
+            except EvaluationError as e:
+                galat_list.append(f"{p['speaker_label']}: {e}")
+
+        if not evaluasi_per_id_speaker:
+            pesan_err = "; ".join(galat_list) if galat_list else "Tidak ada teks siswa yang dapat dinilai."
+            return _detail_dengan_pesan(request, id_audio, user, f"Penilaian ulang GAGAL: {pesan_err}")
+
+        db.ganti_penilaian(
+            id_audio,
+            user.id_user,
+            None,
+            topik,
+            {"_multi": True, "evaluasi_per_id_speaker": evaluasi_per_id_speaker},
+        )
+        return RedirectResponse(url=f"/histori-content/{id_audio}", status_code=303)
+
     segmen = db.teks_pembicara_tersimpan(id_audio, user.id_user, id_speaker)
     if not segmen:
         return _detail_dengan_pesan(
@@ -281,9 +502,10 @@ def _detail_dengan_pesan(request, id_audio, user, pesan):
     sebagai halaman galat telanjang yang membuat guru kehilangan konteks dan
     harus menekan tombol kembali.
     """
+    detail = db.ambil_detail_audio(id_audio, user.id_user)
     return templates.TemplateResponse(
         request, "histori_detail.html",
-        {"detail": db.ambil_detail_audio(id_audio, user.id_user), "pesan_galat": pesan},
+        _konteks_detail(detail, pesan_galat=pesan),
     )
 
 
@@ -314,7 +536,12 @@ async def nilai_page_content(request: Request, user: User = Depends(get_current_
     if not user:
         return HTMLResponse("Akses ditolak.", status_code=403)
     penilaian = db.ambil_penilaian(user.id_user)
-    return templates.TemplateResponse(request, "penilaian.html", {"penilaian": penilaian})
+    grup_penilaian = db.ambil_penilaian_per_audio(user.id_user)
+    return templates.TemplateResponse(
+        request,
+        "penilaian.html",
+        {"penilaian": penilaian, "grup_penilaian": grup_penilaian},
+    )
 
 
 @app.get("/login", response_class=HTMLResponse)

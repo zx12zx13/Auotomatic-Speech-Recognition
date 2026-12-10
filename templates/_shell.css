@@ -30,29 +30,34 @@ body {
     border-bottom: 1px solid var(--garis);
     margin-bottom: 1.2rem;
 }
+
 .logo-icon-wrap {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border-radius: 9px;
-    background: rgba(0, 113, 227, 0.1);
+    background: var(--pinus-muda);
+    border: 1px solid rgba(0, 113, 227, 0.14);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
+
 .logo .nama {
     font-family: var(--f-display);
-    font-weight: 600;
-    font-size: 0.98rem;
-    letter-spacing: -0.015em;
+    font-weight: 700;
+    font-size: 0.96rem;
+    letter-spacing: 0.02em;
     color: var(--tinta);
     line-height: 1.2;
 }
+
 .logo .nama small {
     display: block;
     font-family: var(--f-body);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 400;
+    letter-spacing: -0.005em;
     color: var(--redup);
     margin-top: 0.15rem;
 }
@@ -62,40 +67,51 @@ body {
     flex-direction: column;
     gap: 0.25rem;
 }
+
 .sidebar-nav a {
     position: relative;
     display: flex;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.58rem 0.75rem;
+    min-height: 38px;
+    padding: 0.55rem 0.75rem;
     color: var(--sidebar-text-muted);
     text-decoration: none;
     border-radius: var(--radius-sm);
     font-weight: 500;
     font-size: 0.88rem;
     letter-spacing: -0.01em;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
+
+.sidebar-nav a:focus-visible {
+    outline: none;
+    box-shadow: var(--fokus-ring);
+}
+
 .sidebar-nav a .nav-svg {
     width: 18px;
     height: 18px;
     stroke: currentColor;
     fill: none;
-    stroke-width: 1.9;
+    stroke-width: 1.85;
     stroke-linecap: round;
     stroke-linejoin: round;
-    opacity: 0.8;
+    opacity: 0.85;
     flex-shrink: 0;
 }
+
 .sidebar-nav a:hover {
-    background: rgba(0, 0, 0, 0.04);
+    background: rgba(0, 0, 0, 0.045);
     color: var(--tinta);
 }
+
 .sidebar-nav a.active {
     background: var(--sidebar-active-bg);
     color: var(--sidebar-active-text);
     font-weight: 600;
 }
+
 .sidebar-nav a.active .nav-svg {
     stroke: var(--sidebar-active-text);
     opacity: 1;
@@ -111,29 +127,33 @@ body {
     align-items: center;
     gap: 0.75rem;
 }
+
 .user-profile .avatar {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #0071e3 0%, #34aadc 100%);
-    color: #ffffff;
+    background: var(--pinus-muda);
+    border: 1px solid rgba(0, 113, 227, 0.2);
+    color: var(--pinus-tua);
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 600;
     font-family: var(--f-body);
-    font-size: 0.95rem;
-    box-shadow: 0 1px 4px rgba(0, 113, 227, 0.25);
+    font-size: 0.88rem;
+    flex-shrink: 0;
 }
+
 .user-profile .username {
     font-weight: 600;
     font-size: 0.88rem;
     color: var(--tinta);
     letter-spacing: -0.01em;
 }
+
 .user-profile .peran {
     display: block;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--redup);
     margin-top: 0.1rem;
 }
@@ -149,7 +169,9 @@ body {
 }
 
 .header {
-    background: var(--kartu);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
     height: 64px;
     display: flex;
     align-items: center;
@@ -158,15 +180,17 @@ body {
     border-bottom: 1px solid var(--garis);
     flex-shrink: 0;
 }
+
 .header h1 {
     font-family: var(--f-display);
-    font-size: 1.25rem;
+    font-size: 1.2rem;
     font-weight: 700;
     letter-spacing: -0.02em;
     margin: 0;
     color: var(--tinta);
     line-height: 1.2;
 }
+
 .header .sub-header-desc {
     font-size: 0.8rem;
     color: var(--redup);
@@ -175,18 +199,25 @@ body {
 
 .logout-form button {
     background: rgba(0, 0, 0, 0.04);
-    border: 1px solid var(--garis);
+    border: 1px solid var(--garis-tegas);
     color: var(--redup-tua);
     cursor: pointer;
     font-family: var(--f-body);
     font-size: 0.82rem;
     font-weight: 500;
-    padding: 0.42rem 0.9rem;
+    min-height: 34px;
+    padding: 0.38rem 0.9rem;
     border-radius: var(--radius-sm);
     transition: all 0.15s ease;
 }
+
 .logout-form button:hover {
-    border-color: rgba(255, 59, 48, 0.2);
+    border-color: rgba(201, 38, 29, 0.28);
     color: var(--merah);
     background: var(--merah-bg);
+}
+
+.logout-form button:focus-visible {
+    outline: none;
+    box-shadow: var(--fokus-ring);
 }

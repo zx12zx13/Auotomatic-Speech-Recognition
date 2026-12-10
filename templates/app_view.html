@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ title }} - Sistem Evaluasi Respons Lisan</title>
+    <title>{{ title }} &mdash; SPEKTRA &middot; Sistem Evaluasi Respons Lisan</title>
     <style>
         {% include "_tokens.css" %}
         {% include "_shell.css" %}
 
-        html, body {
+        html,
+        body {
             height: 100vh;
             overflow: hidden;
         }
+
         .content {
             padding: 0;
             flex-grow: 1;
@@ -19,6 +22,7 @@
             min-height: 0;
             overflow: hidden;
         }
+
         iframe {
             width: 100%;
             height: 100%;
@@ -27,31 +31,49 @@
         }
     </style>
 </head>
+
 <body>
     <aside class="sidebar">
         <div class="logo">
             <div class="logo-icon-wrap">
                 <span class="gelombang" aria-hidden="true">
-                    <i style="--t:.4"></i><i style="--t:.8"></i><i style="--t:1"></i><i style="--t:.55"></i><i style="--t:.75"></i>
+                    <i style="--t:.4"></i><i style="--t:.8"></i><i style="--t:1"></i><i style="--t:.55"></i><i
+                        style="--t:.75"></i>
                 </span>
             </div>
-            <div class="nama">Evaluasi Lisan<small>ASR &middot; Rubrik LLM</small></div>
+            <div class="nama">SPEKTRA<small>Evaluasi Respons Lisan</small></div>
         </div>
         <nav class="sidebar-nav">
             <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
                 Dashboard
             </a>
             <a href="/app/analisis" class="{{ 'active' if active_page == 'analisis' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
                 Analisis Audio
             </a>
             <a href="/app/histori" class="{{ 'active' if active_page == 'histori' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
                 Histori
             </a>
             <a href="/app/nilai" class="{{ 'active' if active_page == 'nilai' else '' }}">
-                <svg class="nav-svg" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                <svg class="nav-svg" viewBox="0 0 24 24">
+                    <path d="M9 11l3 3L22 4"></path>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
                 Penilaian
             </a>
         </nav>
@@ -92,4 +114,5 @@
         </main>
     </div>
 </body>
+
 </html>

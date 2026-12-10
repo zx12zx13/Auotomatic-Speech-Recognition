@@ -1,21 +1,29 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - Sistem Evaluasi Respons Lisan</title>
+    <title>Masuk &mdash; SPEKTRA &middot; Sistem Evaluasi Respons Lisan</title>
     <style>
         {% include "_tokens.css" %}
         {% include "_auth.css" %}
     </style>
 </head>
+
 <body>
     <div class="kartu-auth">
-        <span class="gelombang" aria-hidden="true">
-            <i style="--t:.35; --d:0s"></i><i style="--t:.7; --d:.12s"></i><i style="--t:1; --d:.24s"></i><i style="--t:.55; --d:.36s"></i><i style="--t:.85; --d:.48s"></i><i style="--t:.4; --d:.6s"></i><i style="--t:.65; --d:.72s"></i>
-        </span>
+        <div class="brand-identitas">
+            <div class="brand-ikon">
+                <span class="gelombang" aria-hidden="true">
+                    <i style="--t:.4; --d:0s"></i><i style="--t:.75; --d:.15s"></i><i style="--t:1; --d:.3s"></i><i
+                        style="--t:.55; --d:.45s"></i><i style="--t:.8; --d:.6s"></i>
+                </span>
+            </div>
+            <span class="brand-nama">SPEKTRA</span>
+        </div>
         <h1>Sistem Evaluasi<br>Respons Lisan</h1>
-        <p class="tagline">ASR &middot; Diarisasi &middot; Rubrik LLM</p>
+        <p class="tagline">Sistem Penilaian &amp; Transkripsi Respons Audio</p>
 
         <form action="/login" method="post">
             <label for="username">Username</label>
@@ -37,4 +45,5 @@
         </div>
     </div>
 </body>
+
 </html>

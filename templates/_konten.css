@@ -22,6 +22,7 @@ h1 {
     margin: 0 0 0.35rem;
     color: var(--tinta);
 }
+
 h2 {
     font-family: var(--f-display);
     font-weight: 600;
@@ -30,6 +31,7 @@ h2 {
     margin: 0 0 0.8rem;
     color: var(--tinta);
 }
+
 .subjudul {
     color: var(--redup);
     margin: 0 0 1.6rem;
@@ -46,16 +48,20 @@ table {
     border-radius: var(--radius-md);
     overflow: hidden;
 }
-th, td {
+
+th,
+td {
     padding: 0.75rem 1rem;
     text-align: left;
     vertical-align: middle;
     border-bottom: 1px solid var(--garis);
     font-size: 0.88rem;
 }
+
 tr:last-child td {
     border-bottom: none;
 }
+
 thead th {
     font-family: var(--f-body);
     font-size: 0.75rem;
@@ -66,15 +72,18 @@ thead th {
     border-bottom: 1px solid var(--garis);
     background: rgba(0, 0, 0, 0.02);
 }
+
 tbody th {
     font-weight: 600;
     color: var(--tinta);
     width: 11rem;
     background: transparent;
 }
+
 tbody tr {
     transition: background-color 0.12s ease;
 }
+
 tbody tr:hover {
     background: rgba(0, 0, 0, 0.02);
 }
@@ -84,8 +93,15 @@ a {
     font-weight: 500;
     text-decoration: none;
 }
+
 a:hover {
     text-decoration: underline;
+}
+
+a:focus-visible {
+    outline: 2px solid var(--pinus);
+    outline-offset: 2px;
+    border-radius: 4px;
 }
 
 /* ---------- Keadaan Kosong (Empty States) ---------- */
@@ -95,6 +111,7 @@ a:hover {
     color: var(--redup);
     line-height: 1.6;
 }
+
 .kosong strong {
     display: block;
     font-family: var(--f-display);
@@ -114,13 +131,22 @@ a:hover {
     font-size: 0.74rem;
     font-weight: 500;
 }
+
 .badge-selesai {
     background: var(--hijau-ok-bg);
     color: var(--hijau-ok);
 }
+
 .badge-diproses {
     background: var(--kuning-proses-bg);
     color: var(--kuning-proses);
+}
+
+/* Lencana identitas pembicara — netral agar tidak tertukar dengan status "diproses" */
+.badge-pembicara {
+    background: rgba(29, 29, 31, 0.06);
+    border: 1px solid var(--garis);
+    color: var(--tinta);
 }
 
 /* ---------- Skor & Evaluasi ---------- */
@@ -131,6 +157,7 @@ a:hover {
     color: var(--pinus);
     white-space: nowrap;
 }
+
 .skor-kosong {
     color: var(--redup);
     font-style: italic;
@@ -153,18 +180,25 @@ a:hover {
     font-family: var(--f-body);
     font-size: 0.82rem;
     font-weight: 500;
-    padding: 0.38rem 0.85rem;
+    min-height: 34px;
+    padding: 0.42rem 0.9rem;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--garis);
+    border: 1px solid var(--garis-tegas);
     background: rgba(0, 0, 0, 0.04);
     color: var(--tinta);
     cursor: pointer;
     text-decoration: none;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
+
 .tombol:hover {
     background: rgba(0, 0, 0, 0.08);
     text-decoration: none;
+}
+
+.tombol:focus-visible {
+    outline: none;
+    box-shadow: var(--fokus-ring);
 }
 
 .tombol-utama {
@@ -173,6 +207,7 @@ a:hover {
     color: #fff;
     font-weight: 600;
 }
+
 .tombol-utama:hover {
     background: var(--pinus-tua);
     border-color: var(--pinus-tua);
@@ -180,9 +215,10 @@ a:hover {
 
 .tombol-bahaya {
     background: var(--merah-bg);
-    border-color: rgba(255, 59, 48, 0.2);
+    border-color: rgba(201, 38, 29, 0.25);
     color: var(--merah);
 }
+
 .tombol-bahaya:hover {
     background: var(--merah);
     border-color: var(--merah);
@@ -191,17 +227,19 @@ a:hover {
 
 .aksi {
     display: flex;
-    gap: 0.45rem;
+    gap: 0.65rem;
     align-items: center;
     flex-wrap: wrap;
 }
+
 .aksi form {
     display: inline;
     margin: 0;
 }
 
 /* ---------- Form Input Controls ---------- */
-.isian, textarea.isian {
+.isian,
+textarea.isian {
     width: 100%;
     font-family: var(--f-body);
     font-size: 0.88rem;
@@ -209,23 +247,75 @@ a:hover {
     background: #ffffff;
     border: 1px solid var(--garis-tegas);
     border-radius: var(--radius-sm);
+    min-height: 38px;
     padding: 0.55rem 0.75rem;
     line-height: 1.55;
     resize: vertical;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
-.isian:focus, textarea.isian:focus {
+
+.isian:focus,
+textarea.isian:focus {
     outline: none;
     border-color: var(--pinus);
-    box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.18);
+    box-shadow: var(--fokus-ring);
 }
+
 .label-isian {
     display: block;
     font-family: var(--f-body);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 600;
     color: var(--tinta);
     margin: 0 0 0.35rem;
+}
+
+/* ---------- Kartu Evaluasi Multi-Pembicara ---------- */
+.kartu-pembicara {
+    background: var(--permukaan-2);
+    border: 1px solid var(--garis);
+    border-radius: var(--radius-md);
+    padding: 1.2rem 1.35rem;
+    margin-bottom: 1.25rem;
+}
+
+.header-pembicara {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.identitas-pembicara {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--tinta);
+}
+
+.ikon-pembicara {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--pinus-muda);
+    color: var(--pinus);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ikon-pembicara svg {
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* ---------- Pemutar Audio ---------- */
@@ -238,13 +328,229 @@ audio {
 .indikator {
     font-size: 0.84rem;
 }
+
 .indikator span {
     display: inline-block;
     margin: 0 0.6rem 0.2rem 0;
     white-space: nowrap;
 }
+
 .indikator strong {
     font-family: var(--f-body);
     font-weight: 600;
     color: var(--pinus);
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Legenda Skala Rubrik & Grid Indikator (Apple HIG) ---------- */
+.header-halaman {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+}
+
+.header-halaman .subjudul {
+    margin: 0;
+}
+
+.legenda-rubrik {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    background: var(--permukaan-2);
+    border: 1px solid var(--garis);
+    border-radius: var(--radius-sm);
+    padding: 0.35rem 0.65rem;
+    font-size: 0.76rem;
+    color: var(--redup-tua);
+}
+
+.legenda-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    white-space: nowrap;
+}
+
+.legenda-item+.legenda-item::before {
+    content: "·";
+    color: var(--redup);
+    margin-right: 0.28rem;
+}
+
+.legenda-angka {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 5px;
+    background: var(--pinus-muda);
+    color: var(--pinus-tua);
+    font-weight: 700;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.indikator-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(108px, 1fr));
+    gap: 0.35rem 0.55rem;
+    min-width: 224px;
+}
+
+.indikator-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    background: var(--permukaan-2);
+    border: 1px solid var(--garis);
+    border-radius: 7px;
+    padding: 0.25rem 0.55rem;
+    font-size: 0.78rem;
+    color: var(--redup-tua);
+    white-space: nowrap;
+}
+
+.indikator-chip strong {
+    font-weight: 700;
+    font-size: 0.82rem;
+    color: var(--pinus-tua);
+    font-variant-numeric: tabular-nums;
+}
+
+.skor-pill {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.2rem;
+    background: var(--pinus-muda);
+    border: 1px solid rgba(0, 113, 227, 0.18);
+    padding: 0.28rem 0.65rem;
+    border-radius: 8px;
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: var(--pinus-tua);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.skor-pill small {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--redup-tua);
+}
+
+/* ---------- Pembungkus Responsif & Tata Letak Tabel Penilaian ---------- */
+.tabel-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 0.6rem;
+    border: 1px solid var(--garis);
+    border-radius: var(--radius-md);
+    -webkit-overflow-scrolling: touch;
+}
+
+.tabel-wrap table {
+    margin-top: 0;
+    border: none;
+    border-radius: 0;
+}
+
+.tabel-penilaian td {
+    vertical-align: top;
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+}
+
+.tabel-penilaian tr.grup-baru td {
+    border-top: 1px solid var(--garis-tegas);
+}
+
+.daftar-skor-ringkas {
+    margin-top: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+}
+
+.skor-ringkas-baris {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    white-space: nowrap;
+}
+
+.skor-ringkas-nilai {
+    font-size: 0.82rem;
+}
+
+.pembicara-tunggal {
+    margin-top: 0.25rem;
+}
+
+.pembicara-baris-header {
+    margin-bottom: 0.45rem;
+}
+
+.sel-skor-akhir {
+    white-space: nowrap;
+}
+
+.pembicara-sublabel {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--redup);
+    margin-bottom: 0.28rem;
+}
+
+.umpan-balik-pembicara {
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--tinta);
+    margin-bottom: 0.2rem;
+}
+
+.waktu-sel {
+    font-family: var(--f-mono);
+    font-size: 0.78rem;
+    color: var(--redup);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.berkas-judul {
+    display: inline-block;
+    font-weight: 600;
+    color: var(--tinta);
+    text-decoration: none;
+    margin-bottom: 0.28rem;
+}
+
+.berkas-judul:hover {
+    color: var(--pinus-tua);
+    text-decoration: underline;
+}
+
+.topik-sel {
+    font-weight: 500;
+    color: var(--tinta);
+    line-height: 1.45;
+    min-width: 11rem;
+    max-width: 17rem;
+}
+
+@media (max-width: 768px) {
+    body {
+        padding: 1rem;
+    }
+
+    .container {
+        padding: 1.25rem 1.2rem;
+    }
 }
