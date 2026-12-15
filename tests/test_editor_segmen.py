@@ -158,7 +158,7 @@ class UjiEditorSegmen(unittest.TestCase):
             self.assertIn('/styles/tokens.css', r.text, f"Stylesheet tokens.css tidak dimuat pada {path}")
             self.assertIn("viewport-fit=cover", r.text, f"Viewport mobile tidak ditemukan pada {path}")
 
-        # Pastikan seluruh endpoint stylesheet benar-benar menyajikan CSS utuh (desktop & mobile)
+        # Pastikan seluruh endpoint stylesheet & script benar-benar menyajikan berkas utuh
         for css_name, expected in (
             ("tokens.css", "--pinus:"),
             ("shell.css", ".sidebar"),
@@ -169,6 +169,12 @@ class UjiEditorSegmen(unittest.TestCase):
             self.assertEqual(rc.status_code, 200, f"Gagal memuat /styles/{css_name}")
             self.assertIn("text/css", rc.headers.get("content-type", ""))
             self.assertIn(expected, rc.text)
+
+        rj = c.get("/scripts/histori_detail.js")
+        self.assertEqual(rj.status_code, 200, "Gagal memuat /scripts/histori_detail.js")
+        self.assertIn("javascript", rj.headers.get("content-type", ""))
+        self.assertIn("drawAllWaveforms", rj.text)
+        self.assertIn("renderTable", rj.text)
 
         # Pastikan shell desktop + navigasi bawah mobile hadir di dashboard dan app_view
         for shell_path in ("/", "/app/analisis", "/app/histori", "/app/nilai"):

@@ -94,6 +94,11 @@ _STYLESHEET_MAP = {
 }
 
 
+_SCRIPT_MAP = {
+    "histori_detail.js": "_histori_detail.js",
+}
+
+
 @app.get("/styles/{nama}")
 async def serve_stylesheet(nama: str):
     berkas = _STYLESHEET_MAP.get(nama)
@@ -103,6 +108,19 @@ async def serve_stylesheet(nama: str):
     return FileResponse(
         lokasi,
         media_type="text/css; charset=utf-8",
+        headers={"Cache-Control": "no-cache"},
+    )
+
+
+@app.get("/scripts/{nama}")
+async def serve_script(nama: str):
+    berkas = _SCRIPT_MAP.get(nama)
+    if not berkas:
+        return HTMLResponse("Script tidak ditemukan.", status_code=404)
+    lokasi = os.path.join("templates", berkas)
+    return FileResponse(
+        lokasi,
+        media_type="application/javascript; charset=utf-8",
         headers={"Cache-Control": "no-cache"},
     )
 
